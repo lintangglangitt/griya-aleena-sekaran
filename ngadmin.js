@@ -763,7 +763,7 @@ function renderRooms() {
       const sisa = daysBetween(today, active.tanggal_selesai) + 1;
 
       if (active.status_bayar === 'lunas') {
-        if (sisa <= 10) {
+        if (sisa <= 5) {
           const sudahPerpanjang = OCCS.some(o =>
             o.id !== active.id &&
             String(o.room_id) === String(active.room_id) &&
@@ -891,7 +891,7 @@ function renderTable() {
     const sudahSelesai = o.tanggal_selesai < today;
     const akanHabis = !sudahSelesai &&
       o.tanggal_selesai >= today &&
-      daysBetween(today, o.tanggal_selesai) <= 10 &&
+      daysBetween(today, o.tanggal_selesai) <= 5 &&
       o.tanggal_mulai <= today;
       
     // Cek apakah tanggal mulai masih di masa depan (belum masuk periode)
