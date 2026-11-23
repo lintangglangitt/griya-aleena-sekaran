@@ -178,7 +178,6 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
     if (results.length > 0) {
       message = `🔔 <b>Pengingat Perpanjangan Kos (H-5 s/d H-1)</b>\n\n`;
       
-      // Variabel untuk mengecek apakah SEMUA penyewa sudah perpanjang
       let semuaSudahPerpanjang = true; 
 
       results.forEach(item => {
@@ -188,37 +187,45 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
 
         message += `• Kamar: <b>${item.nama_kamar}</b>\n  Penyewa: ${item.nama_penyewa}\n  Berakhir: ${item.tanggal_selesai} (${sisaLabel})\n`;
         
-        // Jika subquery menemukan data perpanjangan (> 0)
         if (item.sudah_perpanjang > 0) {
           message += `  ✅ <i>Sudah konfirm melakukan perpanjangan.</i>\n`;
         } else {
-          // Jika ada SATU SAJA yang belum perpanjang, ubah status menjadi false
           semuaSudahPerpanjang = false; 
         }
         message += `\n`;
       });
       
-      // Hanya tampilkan ajakan menghubungi jika masih ada yang belum perpanjang
       if (!semuaSudahPerpanjang) {
         message += `Segera hubungi penyewa untuk konfirmasi perpanjangan.`;
       }
-    } else {
-      message = `✅ Tidak ada penyewa yang masa sewanya berakhir dalam 5 hari ke depan.`;
     }
 
-    // Jika dipanggil dari Webhook (targetChatId diisi)
+    // ─── LOGIKA PENGIRIMAN NOTIFIKASI ───
+    
+    // 1. Jika dipanggil via Webhook (ketik "cek" di bot)
     if (specificChatId) {
-      await sendTelegramMessage(env, specificChatId, message);
+      // Jika data kosong, tetap balas ke pengirim dengan teks "tidak ada penyewa..."
+      const replyMessage = results.length > 0 
+        ? message 
+        : `✅ Tidak ada penyewa yang masa sewanya berakhir dalam 5 hari ke depan.`;
+        
+      await sendTelegramMessage(env, specificChatId, replyMessage);
       return json({ ok: true, found: results.length });
     }
     
-    // Jika dipanggil dari Cronjob
-    const chatIds = [env.TELEGRAM_CHAT_ID, env.TELEGRAM_CHAT_ID_2].filter(Boolean);
-    for (const id of chatIds) {
-      await sendTelegramMessage(env, id, message);
+    // 2. Jika dipanggil via Cronjob (otomatis)
+    // Kirim HANYA JIKA ada data (results.length > 0)
+    if (results.length > 0) {
+      const chatIds = [env.TELEGRAM_CHAT_ID, env.TELEGRAM_CHAT_ID_2].filter(Boolean);
+      for (const id of chatIds) {
+        await sendTelegramMessage(env, id, message);
+      }
+      return json({ ok: true, sent: true, found: results.length });
     }
 
-    return json({ ok: true, found: results.length, data: results });
+    // Jika tidak ada data sama sekali, jangan kirim notifikasi (biar sunyi)
+    return json({ ok: true, sent: false, found: 0 });
+    
   } catch (err) {
     console.error("Cron Reminder Error:", err);
     return json({ error: err.message }, 500);

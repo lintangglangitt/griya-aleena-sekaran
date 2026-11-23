@@ -174,9 +174,13 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
     ).bind(todayStr, todayStr, todayStr).all();
 
     let message = '';
+    
     if (results.length > 0) {
       message = `🔔 <b>Pengingat Perpanjangan Kos (H-5 s/d H-1)</b>\n\n`;
       
+      // Variabel untuk mengecek apakah SEMUA penyewa sudah perpanjang
+      let semuaSudahPerpanjang = true; 
+
       results.forEach(item => {
         let sisaLabel = '';
         if (item.sisa_hari === 1) sisaLabel = 'Hari ini (H-1)';
@@ -187,11 +191,17 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
         // Jika subquery menemukan data perpanjangan (> 0)
         if (item.sudah_perpanjang > 0) {
           message += `  ✅ <i>Sudah konfirm melakukan perpanjangan.</i>\n`;
+        } else {
+          // Jika ada SATU SAJA yang belum perpanjang, ubah status menjadi false
+          semuaSudahPerpanjang = false; 
         }
         message += `\n`;
       });
       
-      message += `Segera hubungi penyewa untuk konfirmasi perpanjangan.`;
+      // Hanya tampilkan ajakan menghubungi jika masih ada yang belum perpanjang
+      if (!semuaSudahPerpanjang) {
+        message += `Segera hubungi penyewa untuk konfirmasi perpanjangan.`;
+      }
     } else {
       message = `✅ Tidak ada penyewa yang masa sewanya berakhir dalam 5 hari ke depan.`;
     }
