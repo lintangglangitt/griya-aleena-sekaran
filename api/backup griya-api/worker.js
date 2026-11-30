@@ -156,9 +156,9 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
 
     const { results } = await env.DB.prepare(
       `SELECT o.nama_penyewa, o.tanggal_selesai, r.nama_kamar,
-              CAST(julianday(o.tanggal_selesai) - julianday(?) AS INTEGER) + 1 as sisa_hari,
+              -- TANPA +1. Menggunakan selisih murni
+              CAST(julianday(o.tanggal_selesai) - julianday(?) AS INTEGER) as sisa_hari,
               
-              -- Subquery untuk mengecek apakah sudah ada perpanjangan
               (SELECT COUNT(*) 
                FROM occupancies sub 
                WHERE sub.room_id = o.room_id 
@@ -169,7 +169,7 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
        FROM occupancies o
        JOIN rooms r ON r.id = o.room_id
        WHERE o.tanggal_selesai >= ? 
-         AND o.tanggal_selesai <= date(?, '+5 days')
+         AND o.tanggal_selesai <= date(?, '+4 days') -- <-- KUNCI: Hanya ambil maksimal 4 hari ke depan
        ORDER BY o.tanggal_selesai ASC`
     ).bind(todayStr, todayStr, todayStr).all();
 
@@ -178,47 +178,52 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
     if (results.length > 0) {
       message = `🔔 <b>Pengingat Perpanjangan Kos (H-5 s/d H-1)</b>\n\n`;
       
-      // Variabel untuk mengecek apakah SEMUA penyewa sudah perpanjang
       let semuaSudahPerpanjang = true; 
 
       results.forEach(item => {
         let sisaLabel = '';
-        if (item.sisa_hari === 1) sisaLabel = 'Hari ini (H-1)';
-        else sisaLabel = `${item.sisa_hari} hari lagi`;
+        // sisa_hari sekarang adalah selisih murni. 
+        // Jika selisih 4 (artinya 5 hari lagi), kita tampilkan 5.
+        const tampilanSisa = item.sisa_hari + 1; 
+        
+        if (tampilanSisa === 1) sisaLabel = 'Hari ini (H-1)';
+        else sisaLabel = `${tampilanSisa} hari lagi`;
 
         message += `• Kamar: <b>${item.nama_kamar}</b>\n  Penyewa: ${item.nama_penyewa}\n  Berakhir: ${item.tanggal_selesai} (${sisaLabel})\n`;
         
-        // Jika subquery menemukan data perpanjangan (> 0)
         if (item.sudah_perpanjang > 0) {
           message += `  ✅ <i>Sudah konfirm melakukan perpanjangan.</i>\n`;
         } else {
-          // Jika ada SATU SAJA yang belum perpanjang, ubah status menjadi false
           semuaSudahPerpanjang = false; 
         }
         message += `\n`;
       });
       
-      // Hanya tampilkan ajakan menghubungi jika masih ada yang belum perpanjang
       if (!semuaSudahPerpanjang) {
         message += `Segera hubungi penyewa untuk konfirmasi perpanjangan.`;
       }
-    } else {
-      message = `✅ Tidak ada penyewa yang masa sewanya berakhir dalam 5 hari ke depan.`;
     }
 
-    // Jika dipanggil dari Webhook (targetChatId diisi)
+    // ─── LOGIKA PENGIRIMAN NOTIFIKASI ───
     if (specificChatId) {
-      await sendTelegramMessage(env, specificChatId, message);
+      const replyMessage = results.length > 0 
+        ? message 
+        : `✅ Tidak ada penyewa yang masa sewanya berakhir dalam 5 hari ke depan.`;
+        
+      await sendTelegramMessage(env, specificChatId, replyMessage);
       return json({ ok: true, found: results.length });
     }
     
-    // Jika dipanggil dari Cronjob
-    const chatIds = [env.TELEGRAM_CHAT_ID, env.TELEGRAM_CHAT_ID_2].filter(Boolean);
-    for (const id of chatIds) {
-      await sendTelegramMessage(env, id, message);
+    if (results.length > 0) {
+      const chatIds = [env.TELEGRAM_CHAT_ID, env.TELEGRAM_CHAT_ID_2].filter(Boolean);
+      for (const id of chatIds) {
+        await sendTelegramMessage(env, id, message);
+      }
+      return json({ ok: true, sent: true, found: results.length });
     }
 
-    return json({ ok: true, found: results.length, data: results });
+    return json({ ok: true, sent: false, found: 0 });
+    
   } catch (err) {
     console.error("Cron Reminder Error:", err);
     return json({ error: err.message }, 500);

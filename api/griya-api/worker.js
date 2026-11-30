@@ -156,9 +156,9 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
 
     const { results } = await env.DB.prepare(
       `SELECT o.nama_penyewa, o.tanggal_selesai, r.nama_kamar,
-              CAST(julianday(o.tanggal_selesai) - julianday(?) AS INTEGER) + 1 as sisa_hari,
+              -- TANPA +1. Menggunakan selisih murni
+              CAST(julianday(o.tanggal_selesai) - julianday(?) AS INTEGER) as sisa_hari,
               
-              -- Subquery untuk mengecek apakah sudah ada perpanjangan
               (SELECT COUNT(*) 
                FROM occupancies sub 
                WHERE sub.room_id = o.room_id 
@@ -169,7 +169,7 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
        FROM occupancies o
        JOIN rooms r ON r.id = o.room_id
        WHERE o.tanggal_selesai >= ? 
-         AND o.tanggal_selesai <= date(?, '+5 days')
+         AND o.tanggal_selesai <= date(?, '+4 days') -- <-- KUNCI: Hanya ambil maksimal 4 hari ke depan
        ORDER BY o.tanggal_selesai ASC`
     ).bind(todayStr, todayStr, todayStr).all();
 
@@ -182,8 +182,12 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
 
       results.forEach(item => {
         let sisaLabel = '';
-        if (item.sisa_hari === 1) sisaLabel = 'Hari ini (H-1)';
-        else sisaLabel = `${item.sisa_hari} hari lagi`;
+        // sisa_hari sekarang adalah selisih murni. 
+        // Jika selisih 4 (artinya 5 hari lagi), kita tampilkan 5.
+        const tampilanSisa = item.sisa_hari + 1; 
+        
+        if (tampilanSisa === 1) sisaLabel = 'Hari ini (H-1)';
+        else sisaLabel = `${tampilanSisa} hari lagi`;
 
         message += `• Kamar: <b>${item.nama_kamar}</b>\n  Penyewa: ${item.nama_penyewa}\n  Berakhir: ${item.tanggal_selesai} (${sisaLabel})\n`;
         
@@ -201,10 +205,7 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
     }
 
     // ─── LOGIKA PENGIRIMAN NOTIFIKASI ───
-    
-    // 1. Jika dipanggil via Webhook (ketik "cek" di bot)
     if (specificChatId) {
-      // Jika data kosong, tetap balas ke pengirim dengan teks "tidak ada penyewa..."
       const replyMessage = results.length > 0 
         ? message 
         : `✅ Tidak ada penyewa yang masa sewanya berakhir dalam 5 hari ke depan.`;
@@ -213,8 +214,6 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
       return json({ ok: true, found: results.length });
     }
     
-    // 2. Jika dipanggil via Cronjob (otomatis)
-    // Kirim HANYA JIKA ada data (results.length > 0)
     if (results.length > 0) {
       const chatIds = [env.TELEGRAM_CHAT_ID, env.TELEGRAM_CHAT_ID_2].filter(Boolean);
       for (const id of chatIds) {
@@ -223,7 +222,6 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
       return json({ ok: true, sent: true, found: results.length });
     }
 
-    // Jika tidak ada data sama sekali, jangan kirim notifikasi (biar sunyi)
     return json({ ok: true, sent: false, found: 0 });
     
   } catch (err) {
