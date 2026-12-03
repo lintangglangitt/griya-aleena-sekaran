@@ -1052,7 +1052,7 @@ function openInvoice(id) {
 
     <div class="invoice-actions">
       <button class="inv-btn-close" data-close-modal>Tutup</button>
-      <button class="inv-btn-print" data-filename="Invoice - ${escapeHtml(o.nama_penyewa)}">🖨️ Print / Simpan PDF</button>
+     <button class="inv-btn-print" data-filename="Invoice - ${escapeHtml(fmtDateLong(o.tanggal_mulai))} - ${escapeHtml(o.nama_penyewa)}">🖨️ Print / Simpan PDF</button>
     </div>
   `;
 
@@ -1150,7 +1150,7 @@ function openKuitansi(id) {
 
     <div class="invoice-actions">
       <button class="inv-btn-close" data-close-modal>Tutup</button>
-      ${isLunas ? `<button class="inv-btn-print" data-filename="Kuitansi - ${escapeHtml(o.nama_penyewa)}">🖨️ Print / Simpan PDF</button>` : ''}
+     ${isLunas ? `<button class="inv-btn-print" data-filename="Kuitansi - ${escapeHtml(fmtDateLong(o.tanggal_mulai))} - ${escapeHtml(o.nama_penyewa)}">🖨️ Print / Simpan PDF</button>` : ''}
     </div>
   `;
 
@@ -1481,7 +1481,7 @@ function openPerjanjian(id) {
 
     <div class="invoice-actions">
       <button class="inv-btn-close" data-close-modal>Tutup</button>
-      <button class="inv-btn-print" data-filename="Surat Perjanjian & Tata Tertib - ${escapeHtml(o.nama_penyewa)}">🖨️ Print / Simpan PDF</button>
+     <button class="inv-btn-print" data-filename="Surat Perjanjian & Tata Tertib - ${escapeHtml(fmtDateLong(o.tanggal_mulai))} - ${escapeHtml(o.nama_penyewa)}">🖨️ Print / Simpan PDF</button>
     </div>
   `;
 
