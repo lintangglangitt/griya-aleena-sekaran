@@ -1242,7 +1242,7 @@ function buildLampiranPage(o) {
       <div class="lampiran-grid">
         ${lampiranItem(2, 'KTP/SIM Penyewa', o.file_ktp_penyewa)}
         ${lampiranItem(3, 'KTP/SIM Orang Tua/Wali/Kontak Darurat', o.file_ktp_ortu)}
-        ${lampiranItem(4, 'Kartu Tanda Mahasiswa Penyewa (jika penyewa adalah mahasiswa', o.file_ktm)}
+        ${lampiranItem(4, 'Kartu Tanda Mahasiswa Penyewa (jika penyewa adalah mahasiswa)', o.file_ktm)}
         ${lampiranItem(5, 'Bukti Pembayaran', o.bukti_pembayaran)}
       </div>
       
