@@ -891,7 +891,7 @@ function renderTable() {
     const sudahSelesai = o.tanggal_selesai < today;
     const akanHabis = !sudahSelesai &&
       o.tanggal_selesai >= today &&
-      daysBetween(today, o.tanggal_selesai) <= 5 &&
+      (daysBetween(today, o.tanggal_selesai) +1) <= 5 &&
       o.tanggal_mulai <= today;
       
     // Cek apakah tanggal mulai masih di masa depan (belum masuk periode)
