@@ -760,6 +760,7 @@ function renderRooms() {
     if (active) {
       penyewa = active.nama_penyewa;
       tanggal = `${fmtDate(active.tanggal_mulai)} — ${fmtDate(active.tanggal_selesai)}`;
+      //rumus akan habis untuk kartu atas
       const sisa = daysBetween(today, active.tanggal_selesai) + 1;
 
       if (active.status_bayar === 'lunas') {
@@ -886,7 +887,8 @@ function renderTable() {
     tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:#5a7373;">Tidak ada data</td></tr>`;
     return;
   }
-
+   
+  // rumus akan habis untuk tabel 
   tbody.innerHTML = filtered.map(o => {
     const sudahSelesai = o.tanggal_selesai < today;
     const akanHabis = !sudahSelesai &&
