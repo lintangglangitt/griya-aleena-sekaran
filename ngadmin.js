@@ -488,7 +488,7 @@ async function init() {
 
       // 2, 3, 4. Update Tanggal Invoice (-3 hari), Kuitansi, Perjanjian
       if (tglMulai) {
-        const tglInvoice = shiftDate(tglMulai, -3);
+        const tglInvoice = shiftDate(tglMulai, -5);
         const invInput = document.getElementById('f-tgl-invoice');
         if (invInput) invInput.value = tglInvoice;
 
@@ -2012,7 +2012,7 @@ function openModal(id) {
     document.getElementById('f-selesai').value = tglSelesai;
 
     // 4. Set Tanggal Invoice (H-3 dari tanggal mulai)
-    document.getElementById('f-tgl-invoice').value = shiftDate(today, -3);
+    document.getElementById('f-tgl-invoice').value = shiftDate(today, -5);
 
     // 5. Set Tanggal Kuitansi & Perjanjian (Sama dengan tanggal mulai)
     document.getElementById('f-tgl-kuitansi').value = today;
