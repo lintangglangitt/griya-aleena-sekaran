@@ -439,6 +439,52 @@ function renderRiwayatKamar() {
   }).join('');
 }
 
+
+async function togglePerpanjang(id, isChecked) {
+  try {
+    const occ = OCCS.find(o => o.id === id);
+    if (!occ) return;
+
+    // Ambil semua data lama, lalu ubah is_perpanjang
+    const payload = {
+      room_id: occ.room_id,
+      nama_penyewa: occ.nama_penyewa,
+      no_hp: occ.no_hp,
+      asal_kampus: occ.asal_kampus,
+      tipe_sewa: occ.tipe_sewa,
+      tanggal_mulai: occ.tanggal_mulai,
+      tanggal_selesai: occ.tanggal_selesai,
+      tgl_perjanjian: occ.tgl_perjanjian,
+      tgl_invoice: occ.tgl_invoice,
+      tgl_kuitansi: occ.tgl_kuitansi,
+      harga_total: occ.harga_total,
+      nominal_dp: occ.nominal_dp,
+      status_bayar: occ.status_bayar,
+      link_kontrak: occ.link_kontrak,
+      catatan: occ.catatan,
+      no_ktp: occ.no_ktp,
+      alamat_penyewa: occ.alamat_penyewa,
+      no_ktp_ortu: occ.no_ktp_ortu,
+      nama_ortu: occ.nama_ortu,
+      no_hp_ortu: occ.no_hp_ortu,
+      alamat_ortu: occ.alamat_ortu,
+      hubungan_keluarga: occ.hubungan_keluarga,
+      file_ktp_penyewa: occ.file_ktp_penyewa,
+      file_ktp_ortu: occ.file_ktp_ortu,
+      file_ktm: occ.file_ktm,
+      bukti_pembayaran: occ.bukti_pembayaran,
+      is_perpanjang: isChecked ? 1 : 0 // <-- Kirim status checkbox
+    };
+
+    await api(`/occupancies/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+    
+    // Update data di memori lokal agar tidak perlu refresh
+    occ.is_perpanjang = isChecked ? 1 : 0;
+  } catch (err) {
+    alert('Gagal menyimpan status perpanjang: ' + err.message);
+    renderTable(); // kembalikan checkbox ke state sebelumnya jika error
+  }
+}
 // ═══════════════════════════════════════════════════════════
 // INIT
 // ═══════════════════════════════════════════════════════════
@@ -3328,6 +3374,14 @@ document.addEventListener('change', async (e) => {
   if (cfg) {
     const file = input.files[0];
     if (file) await uploadDokumen(file, cfg);
+    return;
+  }
+
+    // TAMBAHKAN INI UNTUK CHECKBOX
+  if (e.target.classList.contains('chk-perpanjang')) {
+    const id = Number(e.target.dataset.id);
+    const isChecked = e.target.checked;
+    await togglePerpanjang(id, isChecked);
     return;
   }
 });
