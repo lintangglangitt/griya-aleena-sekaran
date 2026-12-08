@@ -811,13 +811,11 @@ function renderRooms() {
 
       if (active.status_bayar === 'lunas') {
         if (sisa <= 5) {
-          const sudahPerpanjang = OCCS.some(o =>
-            o.id !== active.id &&
-            String(o.room_id) === String(active.room_id) &&
-            String(o.nama_penyewa || '').trim().toUpperCase() ===
-              String(active.nama_penyewa || '').trim().toUpperCase() &&
-            o.tanggal_mulai > active.tanggal_selesai
-          );
+
+          // ─── UBAH BAGIAN INI ───
+          // Hapus pengecekan OCCS.some(...) dan ganti dengan cek checkbox is_perpanjang
+          const sudahPerpanjang = active.is_perpanjang === 1;
+          // 
 
           if (sudahPerpanjang) {
             statusClass = 'status-habis-perpanjangan';
