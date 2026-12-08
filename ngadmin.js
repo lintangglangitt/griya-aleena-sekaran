@@ -920,6 +920,9 @@ function renderTable() {
         <td>${fmtDate(o.tanggal_selesai)}</td>
         <td><strong>${rupiahFull(o.harga_total)}</strong></td>
         <td><span class="badge ${badgeClass}">${escapeHtml(o.status_bayar)}</span></td>
+        <td style="text-align:center;">
+          <input type="checkbox" class="chk-perpanjang" data-id="${o.id}" ${o.is_perpanjang ? 'checked' : ''} style="width:18px;height:18px;cursor:pointer;">
+        </td>
         <td>
           <div class="btn-row">
             <button class="btn-icon" data-invoice="${o.id}" title="Print Invoice">🧾</button>
