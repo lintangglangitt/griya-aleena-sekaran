@@ -1293,6 +1293,7 @@ async function handleUpdateOccupancy(id, request, env, user) {
       no_ktp_ortu = ?, nama_ortu = ?, no_hp_ortu = ?, alamat_ortu = ?,
       hubungan_keluarga = ?,
       file_ktp_penyewa = ?, file_ktp_ortu = ?, file_ktm = ?, bukti_pembayaran = ?,
+      is_perpanjang = ?,
       updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`
   ).bind(
@@ -1322,6 +1323,7 @@ async function handleUpdateOccupancy(id, request, env, user) {
     b.file_ktp_ortu || null,
     b.file_ktm || null,
     b.bukti_pembayaran || null,
+    b.is_perpanjang || 0, // <-- TAMBAHKAN INI
     id
   ).run();
 

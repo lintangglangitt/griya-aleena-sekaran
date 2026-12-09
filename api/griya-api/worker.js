@@ -155,21 +155,12 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
     const todayStr = today.toISOString().slice(0, 10);
 
     const { results } = await env.DB.prepare(
-      `SELECT o.nama_penyewa, o.tanggal_selesai, r.nama_kamar,
-              -- TANPA +1. Menggunakan selisih murni
-              CAST(julianday(o.tanggal_selesai) - julianday(?) AS INTEGER) as sisa_hari,
-              
-              (SELECT COUNT(*) 
-               FROM occupancies sub 
-               WHERE sub.room_id = o.room_id 
-                 AND UPPER(sub.nama_penyewa) = UPPER(o.nama_penyewa) 
-                 AND sub.tanggal_mulai > o.tanggal_selesai
-              ) as sudah_perpanjang
-              
+      `SELECT o.nama_penyewa, o.tanggal_selesai, r.nama_kamar, o.is_perpanjang,
+              CAST(julianday(o.tanggal_selesai) - julianday(?) AS INTEGER) as sisa_hari
        FROM occupancies o
        JOIN rooms r ON r.id = o.room_id
        WHERE o.tanggal_selesai >= ? 
-         AND o.tanggal_selesai <= date(?, '+4 days') -- <-- KUNCI: Hanya ambil maksimal 4 hari ke depan
+         AND o.tanggal_selesai <= date(?, '+4 days')
        ORDER BY o.tanggal_selesai ASC`
     ).bind(todayStr, todayStr, todayStr).all();
 
@@ -182,8 +173,6 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
 
       results.forEach(item => {
         let sisaLabel = '';
-        // sisa_hari sekarang adalah selisih murni. 
-        // Jika selisih 4 (artinya 5 hari lagi), kita tampilkan 5.
         const tampilanSisa = item.sisa_hari + 1; 
         
         if (tampilanSisa === 1) sisaLabel = 'Hari ini (H-1)';
@@ -191,7 +180,8 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
 
         message += `• Kamar: <b>${item.nama_kamar}</b>\n  Penyewa: ${item.nama_penyewa}\n  Berakhir: ${item.tanggal_selesai} (${sisaLabel})\n`;
         
-        if (item.sudah_perpanjang > 0) {
+        // ─── CEK BERDASARKAN CHECKBOX is_perpanjang ───
+        if (item.is_perpanjang === 1) {
           message += `  ✅ <i>Sudah konfirm melakukan perpanjangan.</i>\n`;
         } else {
           semuaSudahPerpanjang = false; 
