@@ -1722,8 +1722,8 @@ async function duplicateOcc(id) {
   set('f-mulai', mulai);
   set('f-selesai', selesai);
 
-  // Sesuaikan tanggal Invoice (H-3 dari tanggal mulai baru)
-  set('f-tgl-invoice', shiftDate(mulai, -3));
+  // Sesuaikan tanggal Invoice (H-5 dari tanggal mulai baru)
+  set('f-tgl-invoice', shiftDate(mulai, -5));
   
   // Sesuaikan tanggal Kuitansi & Perjanjian (Sama dengan tanggal mulai baru)
   set('f-tgl-kuitansi', mulai);
