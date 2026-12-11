@@ -1050,7 +1050,7 @@ function renderTable() {
   const fs = document.getElementById('filter-status').value;
   const today = todayISO();
 
-    // ─── LOGIKA SORTING ───
+  // ─── LOGIKA SORTING ───
   let sortedOCCS = [...OCCS];
 
   sortedOCCS.sort((a, b) => {
@@ -1069,7 +1069,6 @@ function renderTable() {
     if (valA > valB) return SORT_ORDER === 'asc' ? 1 : -1;
     return 0;
   });
-  // ───────────────────────
 
   // Pastikan menggunakan sortedOCCS, bukan OCCS
   const filtered = sortedOCCS.filter(o => {
@@ -1084,7 +1083,14 @@ function renderTable() {
       if (fs && o.status_bayar !== fs) return false;
       if (q && !(o.nama_penyewa.toLowerCase().includes(q) || (o.no_hp || '').includes(q))) return false;
     }
-    if (ACTIVE_ROOM_FILTER !== 'all' && String(o.room_id) !== String(ACTIVE_ROOM_FILTER)) return false;
+    
+    if (ACTIVE_ROOM_FILTER !== 'all' && ACTIVE_ROOM_FILTER !== 'active_only' && String(o.room_id) !== String(ACTIVE_ROOM_FILTER)) return false;
+    
+    // ─── TAMBAHKAN INI: Filter untuk SEMUA KAMAR AKTIF ───
+    if (ACTIVE_ROOM_FILTER === 'active_only') {
+      if (o.tanggal_mulai > today || o.tanggal_selesai < today) return false;
+    }
+
     return true;
   });
 
@@ -1142,7 +1148,7 @@ function renderTable() {
       </tr>
     `;
   }).join('');
-} // <-- INI KURUNG KURAWAL YANG HILANG SEBELUMNYA
+}
 
 // ═══════════════════════════════════════════════════════════
 // DOC HEADER
