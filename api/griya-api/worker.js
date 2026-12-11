@@ -167,7 +167,7 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
     let message = '';
     
     if (results.length > 0) {
-      message = `🔔 <b>Pengingat Perpanjangan Kos (H-5 s/d H-1)</b>\n\n`;
+      message = `_Auto-generated message_ \n \n 🔔 <b>Pengingat Perpanjangan Kos (H-5 s/d H-1)</b>\n\n`;
       
       let semuaSudahPerpanjang = true; 
 
@@ -175,7 +175,7 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
         let sisaLabel = '';
         const tampilanSisa = item.sisa_hari + 1; 
         
-        if (tampilanSisa === 1) sisaLabel = 'Hari ini (H-1)';
+        if (tampilanSisa === 1) sisaLabel = 'Hari ini';
         else sisaLabel = `${tampilanSisa} hari lagi`;
 
         message += `• Kamar: <b>${item.nama_kamar}</b>\n  Penyewa: ${item.nama_penyewa}\n  Berakhir: ${item.tanggal_selesai} (${sisaLabel})\n`;

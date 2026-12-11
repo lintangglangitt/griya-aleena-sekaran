@@ -9,4 +9,3 @@ npx wrangler deploy
 npx wrangler secret bulk .env
 
 tes di github page. sukses.
-
