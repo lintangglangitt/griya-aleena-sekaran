@@ -112,17 +112,22 @@
   </div>
 </section>
 
-  <!-- PERSENTASE OKUPANSI PER KAMAR -->
+<!-- PERSENTASE OKUPANSI PER KAMAR -->
 <section class="section-block">
-  <div class="table-head" style="margin-bottom:16px;">
+  <div class="table-head" style="margin-bottom:16px; align-items: center;">
     <h2 class="section-h">Persentase Okupansi per Kamar</h2>
     <div class="table-actions">
-      <select id="occupancy-year-filter">
-        <!-- diisi otomatis oleh JS -->
-      </select>
+      <select id="occupancy-year-filter"></select>
     </div>
   </div>
-  <div class="occ-percent-grid" id="occ-percent-grid"></div>
+  
+  <div class="occ-percent-wrapper">
+    <!-- Container kamar (scroll horizontal jika layar kecil) -->
+    <div class="occ-percent-row" id="occ-percent-grid"></div>
+    
+    <!-- Kotak Rekap Semua Kamar -->
+    <div class="occ-percent-rekap" id="occ-percent-rekap"></div>
+  </div>
 </section>
 
 <!-- RIWAYAT OKUPANSI PER KAMAR -->
