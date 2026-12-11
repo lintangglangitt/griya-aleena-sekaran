@@ -757,15 +757,24 @@ async function loadOccs() {
   const data = await api('/occupancies');
   OCCS = data.occupancies || [];
 }
+
+
 async function loadStats() {
   const s = await api('/stats');
-  document.getElementById('st-total').textContent = s.total_kamar;
-  document.getElementById('st-terisi').textContent = s.terisi;
-  document.getElementById('st-kosong').textContent = s.kosong;
-  document.getElementById('st-okupansi').textContent = s.okupansi_persen + '%';
-  document.getElementById('st-income-all').textContent = rupiahFull(s.penghasilan_keseluruhan);
-  document.getElementById('st-income-year').textContent = rupiahFull(s.penghasilan_tahun_ini);
-  document.getElementById('st-income-month').textContent = rupiahFull(s.penghasilan_bulan_ini);
+  
+  // Cek eksistensi elemen sebelum diisi
+  if (document.getElementById('st-total')) {
+    document.getElementById('st-total').textContent = s.total_kamar;
+    document.getElementById('st-terisi').textContent = s.terisi;
+    document.getElementById('st-kosong').textContent = s.kosong;
+    document.getElementById('st-okupansi').textContent = s.okupansi_persen + '%';
+  }
+  
+  if (document.getElementById('st-income-all')) {
+    document.getElementById('st-income-all').textContent = rupiahFull(s.penghasilan_keseluruhan);
+    document.getElementById('st-income-year').textContent = rupiahFull(s.penghasilan_tahun_ini);
+    document.getElementById('st-income-month').textContent = rupiahFull(s.penghasilan_bulan_ini);
+  }
 }
 
 function renderMonthlyIncome() {
