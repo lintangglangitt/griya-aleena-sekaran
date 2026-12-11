@@ -1123,7 +1123,7 @@ function renderTable() {
     // Filter kamar spesifik
     if (ACTIVE_ROOM_FILTER !== 'all' && ACTIVE_ROOM_FILTER !== 'active_only' && String(o.room_id) !== String(ACTIVE_ROOM_FILTER)) return false;
     
-    // Filter "SEMUA KAMAR AKTIF & AKAN DATANG" (Sembunyikan yang sudah selesai)
+    // Filter "SEMUA KAMAR AKTIF & BOOKING" (Sembunyikan yang sudah selesai)
     if (ACTIVE_ROOM_FILTER === 'active_only') {
       // Jika tanggal selesai sudah lewat dari hari ini, sembunyikan
       if (o.tanggal_selesai < today) return false;
