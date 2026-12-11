@@ -1034,15 +1034,21 @@ function renderRooms() {
     `;
   }).join('');
 
-  // Ubah teks judul section berdasarkan filter
+   // Ubah teks judul section berdasarkan filter
   if (titleEl) {
     const dateText = document.getElementById('today-label')?.outerHTML || '';
     if (ACTIVE_ROOM_FILTER === 'active_only') {
       titleEl.innerHTML = `Status Kamar (Semua Sewa Aktif & Booking) ${dateText}`;
     } else if (ACTIVE_ROOM_FILTER === 'all') {
-      titleEl.innerHTML = `Status Kamar (Semua Riwayat Sewa) ${dateText}`;
+      titleEl.innerHTML = `Status Kamar (Semua) ${dateText}`;
     } else {
-      titleEl.innerHTML = `Status Kamar ${dateText}`;
+      // Jika memilih kamar spesifik, cari nama kamarnya
+      const selectedRoom = ROOMS.find(r => String(r.id) === String(ACTIVE_ROOM_FILTER));
+      const roomName = selectedRoom ? selectedRoom.nama_kamar : 'Kamar';
+      
+      // Kapitalisasi huruf pertama tiap kata agar rapi
+      const formattedName = roomName.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+      titleEl.innerHTML = `Status Kamar (${formattedName}) ${dateText}`;
     }
   }
 
