@@ -587,6 +587,7 @@ button {
 }
 
 /* Kamar yang sudah diperpanjang — biru, tetap berkedip */
+/* Kamar yang sudah diperpanjang — biru, tetap berkedip */
 .room-card.status-habis-perpanjangan {
   border-color: var(--blue);
   background: #e3f2fd;
