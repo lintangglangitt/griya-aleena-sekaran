@@ -1117,11 +1117,13 @@ function renderTable() {
       if (q && !(o.nama_penyewa.toLowerCase().includes(q) || (o.no_hp || '').includes(q))) return false;
     }
     
+    // Filter kamar spesifik
     if (ACTIVE_ROOM_FILTER !== 'all' && ACTIVE_ROOM_FILTER !== 'active_only' && String(o.room_id) !== String(ACTIVE_ROOM_FILTER)) return false;
     
-    // ─── TAMBAHKAN INI: Filter untuk SEMUA KAMAR AKTIF ───
+    // Filter "SEMUA KAMAR AKTIF & AKAN DATANG" (Sembunyikan yang sudah selesai)
     if (ACTIVE_ROOM_FILTER === 'active_only') {
-      if (o.tanggal_mulai > today || o.tanggal_selesai < today) return false;
+      // Jika tanggal selesai sudah lewat dari hari ini, sembunyikan
+      if (o.tanggal_selesai < today) return false;
     }
 
     return true;
