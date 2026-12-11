@@ -416,6 +416,11 @@ function fillOccupancyYearFilter() {
   else if (years.includes(Number(currentYear))) sel.value = currentYear;
 }
 
+
+function isLeapYear(y) {
+  return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+}
+
 function renderOccupancyPercent() {
   const grid = document.getElementById('occ-percent-grid');
   const rekapEl = document.getElementById('occ-percent-rekap');
@@ -494,8 +499,8 @@ function renderOccupancyPercent() {
 
     rekapEl.innerHTML = `
       <div>
-        <div class="occ-rekap-title">REKAP KESELURUHAN (${year})</div>
-        <div class="occ-rekap-detail" style="font-size:1.8rem;font-weight:800;color:var(--amber);margin:8px 0;">
+        <div class="occ-rekap-title">PERSENTASE OKUPANSI KESELURUHAN (${year})</div>
+        <div class="occ-rekap-detail" style="font-size:2rem;font-weight:800;color:var(--amber);margin:12px 0;">
           ${pctKeseluruhan.toFixed(1)}%
         </div>
         <div class="occ-rekap-detail">
@@ -509,11 +514,6 @@ function renderOccupancyPercent() {
     rekapEl.innerHTML = `<p>Belum ada data kamar.</p>`;
   }
 }
-
-function isLeapYear(y) {
-  return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
-}
-
 
 function renderRiwayatKamar() {
   const tbody = document.getElementById('riwayat-kamar-body');
@@ -736,6 +736,13 @@ async function init() {
   }
   // ──────────────────────────────────────────
 
+    // ─── TAMBAHKAN KODE INI ───
+  const occYearSelect = document.getElementById('occupancy-year-filter');
+  if (occYearSelect && !occYearSelect.dataset.bound) {
+    occYearSelect.addEventListener('change', renderOccupancyPercent);
+    occYearSelect.dataset.bound = 'true';
+  }
+  // ──────────────────────────
   console.log('[Init] Done.');
 }
 
