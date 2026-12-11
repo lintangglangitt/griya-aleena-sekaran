@@ -34,12 +34,33 @@
   </div>
 </header>
 
+  
 <!-- STATS ROW 1 -->
+  <!--
 <section class="stats-grid">
   <div class="stat-card"><div class="stat-label">Total Kamar</div><div class="stat-num" id="st-total">–</div></div>
   <div class="stat-card"><div class="stat-label">Terisi</div><div class="stat-num green" id="st-terisi">–</div></div>
   <div class="stat-card"><div class="stat-label">Kosong</div><div class="stat-num red" id="st-kosong">–</div></div>
   <div class="stat-card"><div class="stat-label">Okupansi</div><div class="stat-num amber" id="st-okupansi">–</div></div>
+</section>
+-->
+
+  <!-- PERSENTASE OKUPANSI PER KAMAR -->
+<section class="section-block" style="margin-top: 24px;">
+  <div class="table-head" style="margin-bottom:16px; align-items: center;">
+    <h2 class="section-h">Persentase Okupansi per Kamar</h2>
+    <div class="table-actions">
+      <select id="occupancy-year-filter"></select>
+    </div>
+  </div>
+  
+  <div class="occ-percent-wrapper">
+    <!-- Container kamar -->
+    <div class="occ-percent-row" id="occ-percent-grid"></div>
+    
+    <!-- Kotak Rekap Semua Kamar -->
+    <div class="occ-percent-rekap" id="occ-percent-rekap"></div>
+  </div>
 </section>
 
 <!-- STATS ROW 2 -->
@@ -112,23 +133,6 @@
   </div>
 </section>
 
-<!-- PERSENTASE OKUPANSI PER KAMAR -->
-<section class="section-block">
-  <div class="table-head" style="margin-bottom:16px; align-items: center;">
-    <h2 class="section-h">Persentase Okupansi per Kamar</h2>
-    <div class="table-actions">
-      <select id="occupancy-year-filter"></select>
-    </div>
-  </div>
-  
-  <div class="occ-percent-wrapper">
-    <!-- Container kamar (scroll horizontal jika layar kecil) -->
-    <div class="occ-percent-row" id="occ-percent-grid"></div>
-    
-    <!-- Kotak Rekap Semua Kamar -->
-    <div class="occ-percent-rekap" id="occ-percent-rekap"></div>
-  </div>
-</section>
 
 <!-- RIWAYAT OKUPANSI PER KAMAR -->
 <section class="section-block">
