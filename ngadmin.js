@@ -497,6 +497,9 @@ function renderOccupancyPercent() {
     const totalKosongSemuaKamar = totalKapasitasHari - totalTerisiSemuaKamar;
     const pctKeseluruhan = totalKapasitasHari ? (totalTerisiSemuaKamar / totalKapasitasHari) * 100 : 0;
 
+    // Format angka dengan pemisah ribuan
+    const fmtNum = (num) => new Intl.NumberFormat('id-ID').format(num);
+
     rekapEl.innerHTML = `
       <div>
         <div class="occ-rekap-title">PERSENTASE OKUPANSI KESELURUHAN (${year})</div>
@@ -504,9 +507,9 @@ function renderOccupancyPercent() {
           ${pctKeseluruhan.toFixed(1)}%
         </div>
         <div class="occ-rekap-detail">
-          Total Terisi: <strong>${totalTerisiSemuaKamar} hari</strong> &nbsp;•&nbsp; 
-          Total Kosong: <strong>${totalKosongSemuaKamar} hari</strong><br>
-          <span style="font-size:0.8rem;opacity:0.7;">(Dari total ${ROOMS.length} kamar × ${totalDaysInYear} hari)</span>
+          Total Terisi: <strong>${fmtNum(totalTerisiSemuaKamar)} hari</strong> &nbsp;•&nbsp; 
+          Total Kosong: <strong>${fmtNum(totalKosongSemuaKamar)} hari</strong><br>
+          <span style="font-size:0.8rem;opacity:0.7;">(Total Hari: ${fmtNum(totalKapasitasHari)} — dari ${ROOMS.length} kamar × ${totalDaysInYear} hari)</span>
         </div>
       </div>
     `;
