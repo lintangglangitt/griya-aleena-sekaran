@@ -962,31 +962,38 @@ function renderRooms() {
   `;
 
   const roomCards = ROOMS.map(room => {
+    // Cari data okupansi yang sedang berjalan hari ini
     const active = OCCS.find(o =>
       o.room_id === room.id &&
       o.tanggal_mulai <= today &&
       o.tanggal_selesai >= today
     );
 
-    // Jika filter aktif dan kamar kosong, jangan tampilkan
-    if (ACTIVE_ROOM_FILTER === 'active_only' && !active) return '';
+    // Cari data okupansi yang akan datang (masa depan)
+    const upcoming = OCCS.find(o =>
+      o.room_id === room.id &&
+      o.tanggal_mulai > today
+    );
+
+    // Jika filter aktif_only, sembunyikan kamar yang tidak punya jadwal aktif dan tidak punya jadwal akan datang
+    if (ACTIVE_ROOM_FILTER === 'active_only' && !active && !upcoming) return '';
 
     let statusClass = 'status-kosong';
     let statusLabel = 'Kosong';
     let penyewa = '—';
     let tanggal = 'Belum ada penghuni';
 
+    // Prioritaskan tampilan jika sedang aktif
     if (active) {
       penyewa = active.nama_penyewa;
       tanggal = `${fmtDate(active.tanggal_mulai)} — ${fmtDate(active.tanggal_selesai)}`;
-      //rumus akan habis untuk kartu atas
       const sisa = daysBetween(today, active.tanggal_selesai) + 1;
 
       if (active.status_bayar === 'lunas') {
         if (sisa <= 5) {
           const sudahPerpanjang = active.is_perpanjang === 1;
           if (sudahPerpanjang) {
-            statusClass = 'status-habis-perpanjangan';
+            statusClass = 'status-habis-perpanjang';
             statusLabel = `⚠️ HABIS DALAM<br>${sisa} hari & <br>KONFIRM PERPANJANGAN`;
           } else {
             statusClass = 'status-habis';
@@ -1000,6 +1007,13 @@ function renderRooms() {
         statusClass = 'status-dp';
         statusLabel = active.status_bayar === 'dp' ? 'DP' : 'Belum Bayar';
       }
+    } 
+    // Jika tidak aktif tapi ada jadwal akan datang
+    else if (upcoming) {
+      penyewa = upcoming.nama_penyewa;
+      tanggal = `Mulai: ${fmtDate(upcoming.tanggal_mulai)}`;
+      statusClass = 'status-dp'; // Gunakan warna kuning/dp untuk masa depan
+      statusLabel = 'Akan Datang';
     }
 
     const isActive = String(ACTIVE_ROOM_FILTER) === String(room.id);
@@ -1019,7 +1033,7 @@ function renderRooms() {
   if (titleEl) {
     const dateText = document.getElementById('today-label')?.outerHTML || '';
     if (ACTIVE_ROOM_FILTER === 'active_only') {
-      titleEl.innerHTML = `Status Kamar (Aktif) ${dateText}`;
+      titleEl.innerHTML = `Status Kamar (Aktif & Akan Datang) ${dateText}`;
     } else if (ACTIVE_ROOM_FILTER === 'all') {
       titleEl.innerHTML = `Status Kamar (Semua) ${dateText}`;
     } else {
