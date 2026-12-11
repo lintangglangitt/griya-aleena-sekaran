@@ -14,7 +14,7 @@ let USER = JSON.parse(localStorage.getItem('ga_user') || '{}');
 let ROOMS = [];
 let OCCS = [];
 let EDITING_ID = null;
-let ACTIVE_ROOM_FILTER = 'all';
+let ACTIVE_ROOM_FILTER = 'active_only';
 let ACTIVE_INCOME_FILTER = null;
 let SORT_COLUMN = 'tanggal_mulai'; // Default sort berdasarkan tanggal mulai
 let SORT_ORDER = 'desc';           // 'asc' atau 'desc'
@@ -944,12 +944,20 @@ function fillYearFilter() {
 // ═══════════════════════════════════════════════════════════
 function renderRooms() {
   const grid = document.getElementById('rooms-grid');
+  const titleEl = document.getElementById('stats-rooms-title');
   const today = todayISO();
 
   const allCard = `
     <div class="room-card all-card ${ACTIVE_ROOM_FILTER === 'all' ? 'active' : ''}" data-room="all">
-      <h3>ALL</h3>
-      <div class="room-tipe">SEMUA KAMAR</div>
+      <h3>SEMUA<br>RIWAYAT SEWA</h3>
+      <div class="room-tipe"></div>
+    </div>
+  `;
+
+  const activeOnlyCard = `
+    <div class="room-card all-card ${ACTIVE_ROOM_FILTER === 'active_only' ? 'active' : ''}" data-room="active_only">
+      <h3>SEMUA KAMAR<br>AKTIF</h3>
+      <div class="room-tipe"></div>
     </div>
   `;
 
@@ -959,6 +967,9 @@ function renderRooms() {
       o.tanggal_mulai <= today &&
       o.tanggal_selesai >= today
     );
+
+    // Jika filter aktif dan kamar kosong, jangan tampilkan
+    if (ACTIVE_ROOM_FILTER === 'active_only' && !active) return '';
 
     let statusClass = 'status-kosong';
     let statusLabel = 'Kosong';
@@ -973,12 +984,7 @@ function renderRooms() {
 
       if (active.status_bayar === 'lunas') {
         if (sisa <= 5) {
-
-          // ─── UBAH BAGIAN INI ───
-          // Hapus pengecekan OCCS.some(...) dan ganti dengan cek checkbox is_perpanjang
           const sudahPerpanjang = active.is_perpanjang === 1;
-          // 
-
           if (sudahPerpanjang) {
             statusClass = 'status-habis-perpanjangan';
             statusLabel = `⚠️ HABIS DALAM<br>${sisa} hari & <br>KONFIRM PERPANJANGAN`;
@@ -1009,7 +1015,19 @@ function renderRooms() {
     `;
   }).join('');
 
-  grid.innerHTML = roomCards + allCard;
+  // Ubah teks judul section berdasarkan filter
+  if (titleEl) {
+    const dateText = document.getElementById('today-label')?.outerHTML || '';
+    if (ACTIVE_ROOM_FILTER === 'active_only') {
+      titleEl.innerHTML = `Status Kamar (Aktif) ${dateText}`;
+    } else if (ACTIVE_ROOM_FILTER === 'all') {
+      titleEl.innerHTML = `Status Kamar (Semua) ${dateText}`;
+    } else {
+      titleEl.innerHTML = `Status Kamar ${dateText}`;
+    }
+  }
+
+  grid.innerHTML = roomCards + allCard + activeOnlyCard;
 
   grid.querySelectorAll('.room-card').forEach(el => {
     el.addEventListener('click', () => {
@@ -1021,7 +1039,6 @@ function renderRooms() {
     });
   });
 }
-
 // ═══════════════════════════════════════════════════════════
 // FILTER INCOME
 // ═══════════════════════════════════════════════════════════
