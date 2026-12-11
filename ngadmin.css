@@ -271,7 +271,7 @@ button {
 
 .income-grid {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  margin-top: -6px !important;
+  margin-top: 24px !important;
 }
 
 .stat-card.income {
