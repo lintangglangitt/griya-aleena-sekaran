@@ -1043,7 +1043,7 @@ function renderRooms() {
     }
   }
 
-  grid.innerHTML = roomCards + allCard + activeOnlyCard;
+  grid.innerHTML = roomCards + activeOnlyCard + allCard;
 
   grid.querySelectorAll('.room-card').forEach(el => {
     el.addEventListener('click', () => {
