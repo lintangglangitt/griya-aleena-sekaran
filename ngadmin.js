@@ -562,6 +562,17 @@ async function init() {
     selesaiInput.dataset.roomDateBound = 'true';
   }
 
+  // ─── TAMBAHKAN KODE INI DI SINI ───
+  const kuiInput = document.getElementById('f-tgl-kuitansi');
+  const pjjInput = document.getElementById('f-tgl-perjanjian');
+  if (kuiInput && pjjInput && !kuiInput.dataset.syncBound) {
+    kuiInput.addEventListener('change', () => {
+      pjjInput.value = kuiInput.value;
+    });
+    kuiInput.dataset.syncBound = 'true';
+  }
+  // ──────────────────────────────────
+
   if (USER.role !== 'owner') {
     const btnUsers = document.getElementById('btn-users');
     if (btnUsers) btnUsers.style.display = 'none';
