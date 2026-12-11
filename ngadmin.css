@@ -1836,3 +1836,159 @@ th.sort-desc .sort-icon {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Occupancy Percentage (Gaya Card Dashboard Kamar) ---------- */
+.occ-percent-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 8px 0;
+}
+
+/* Baris horizontal untuk semua kamar */
+.occ-percent-row {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 12px;
+  padding-bottom: 12px; /* space untuk scrollbar */
+}
+
+/* Sembunyikan scrollbar bawaan agar rapi, tapi tetap bisa di-scroll */
+.occ-percent-row::-webkit-scrollbar {
+  height: 8px;
+}
+.occ-percent-row::-webkit-scrollbar-track {
+  background: transparent;
+}
+.occ-percent-row::-webkit-scrollbar-thumb {
+  background: #c5d4d4;
+  border-radius: 50px;
+}
+.occ-percent-row::-webkit-scrollbar-thumb:hover {
+  background: var(--teal-light);
+}
+
+/* Kotak per kamar */
+.occ-pct-card {
+  display: flex;
+  min-height: 170px;
+  flex: 0 0 200px; /* Lebar tetap, tidak mengecil */
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 16px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  text-align: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.occ-pct-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+}
+
+/* Header (Nama Kamar & Tipe) */
+.occ-pct-name {
+  font-family: "Sora", sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+.occ-pct-tipe {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+/* Angka Persentase */
+.occ-pct-percent {
+  font-family: "Sora", sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--teal);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+/* Bar Progress kecil */
+.occ-pct-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 50px;
+  background: #eef4f4;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.occ-pct-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 50px;
+  background: linear-gradient(90deg, var(--teal), var(--teal-light));
+}
+
+/* Rincian Terisi/Kosong di bawah */
+.occ-pct-stats {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.occ-pct-stats .terisi b { color: var(--green); }
+.occ-pct-stats .kosong b { color: var(--red); }
+
+/* Warna Border Card Berdasarkan % (Opsional, biar warnanya hidup) */
+.occ-pct-card.pct-high { border-color: var(--green); background: #e8f7ee; }
+.occ-pct-card.pct-mid { border-color: var(--amber); background: #fff8e1; }
+.occ-pct-card.pct-low { border-color: var(--red); background: #ffebee; }
+
+.occ-pct-card.pct-high .occ-pct-percent { color: var(--green); }
+.occ-pct-card.pct-mid .occ-pct-percent { color: #a06800; }
+.occ-pct-card.pct-low .occ-pct-percent { color: var(--red); }
+
+/* Kotak Rekap All (Desain mengikuti kotak 'ALL' di screenshot) */
+.occ-percent-rekap {
+  display: flex;
+  width: 100%;
+  min-height: 120px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--teal), #0d3d3d);
+  color: var(--white);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  text-align: center;
+}
+
+.occ-rekap-title {
+  font-family: "Sora", sans-serif;
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.occ-rekap-detail {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.8);
+}
+
+/* Mobile Adjustment */
+@media (max-width: 640px) {
+  .occ-pct-card {
+    min-height: 150px;
+    flex: 0 0 150px;
+    padding: 16px 12px;
+  }
+  .occ-pct-name { font-size: 0.85rem; }
+  .occ-pct-percent { font-size: 1.3rem; }
+  .occ-pct-stats { font-size: 0.65rem; flex-direction: column; gap: 4px; }
+}
