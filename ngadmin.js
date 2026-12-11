@@ -964,7 +964,7 @@ function renderRooms() {
 
   const activeOnlyCard = `
     <div class="room-card all-card ${ACTIVE_ROOM_FILTER === 'active_only' ? 'active' : ''}" data-room="active_only">
-      <h3>SEMUA KAMAR<br>AKTIF & AKAN DATANG</h3>
+      <h3>SEMUA<br>SEWA AKTIF & BOOKING</h3>
       <div class="room-tipe"></div>
     </div>
   `;
