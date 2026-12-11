@@ -961,26 +961,23 @@ function renderRooms() {
 
   const activeOnlyCard = `
     <div class="room-card all-card ${ACTIVE_ROOM_FILTER === 'active_only' ? 'active' : ''}" data-room="active_only">
-      <h3>SEMUA KAMAR<br>AKTIF</h3>
+      <h3>SEMUA KAMAR<br>AKTIF & AKAN DATANG</h3>
       <div class="room-tipe"></div>
     </div>
   `;
 
   const roomCards = ROOMS.map(room => {
-    // Cari data okupansi yang sedang berjalan hari ini
-    const active = OCCS.find(o =>
-      o.room_id === room.id &&
-      o.tanggal_mulai <= today &&
-      o.tanggal_selesai >= today
-    );
+    const occs = OCCS
+      .filter(o => String(o.room_id) === String(room.id))
+      .sort((a, b) => new Date(a.tanggal_mulai) - new Date(b.tanggal_mulai));
 
-    // Cari data okupansi yang akan datang (masa depan)
-    const upcoming = OCCS.find(o =>
-      o.room_id === room.id &&
-      o.tanggal_mulai > today
-    );
+    // 1. Cari yang sedang aktif hari ini
+    const active = occs.find(o => o.tanggal_mulai <= today && o.tanggal_selesai >= today);
 
-    // Jika filter aktif_only, sembunyikan kamar yang tidak punya jadwal aktif dan tidak punya jadwal akan datang
+    // 2. Cari yang akan datang (tanggal mulai > hari ini)
+    const upcoming = occs.find(o => o.tanggal_mulai > today);
+
+    // Filter: Jika mode active_only dan tidak ada yg aktif / akan datang, jangan tampilkan
     if (ACTIVE_ROOM_FILTER === 'active_only' && !active && !upcoming) return '';
 
     let statusClass = 'status-kosong';
@@ -988,7 +985,7 @@ function renderRooms() {
     let penyewa = '—';
     let tanggal = 'Belum ada penghuni';
 
-    // Prioritaskan tampilan jika sedang aktif
+    // PRIORITASKAN YANG AKTIF
     if (active) {
       penyewa = active.nama_penyewa;
       tanggal = `${fmtDate(active.tanggal_mulai)} — ${fmtDate(active.tanggal_selesai)}`;
@@ -998,7 +995,7 @@ function renderRooms() {
         if (sisa <= 5) {
           const sudahPerpanjang = active.is_perpanjang === 1;
           if (sudahPerpanjang) {
-            statusClass = 'status-habis-perpanjang';
+            statusClass = 'status-habis-perpanjangan'; // BIRU BLINKING
             statusLabel = `⚠️ HABIS DALAM<br>${sisa} hari & <br>KONFIRM PERPANJANGAN`;
           } else {
             statusClass = 'status-habis';
@@ -1013,11 +1010,11 @@ function renderRooms() {
         statusLabel = active.status_bayar === 'dp' ? 'DP' : 'Belum Bayar';
       }
     } 
-    // Jika tidak aktif tapi ada jadwal akan datang
+    // JIKA TIDAK AKTIF, TAPI ADA YANG AKAN DATANG
     else if (upcoming) {
       penyewa = upcoming.nama_penyewa;
       tanggal = `Mulai: ${fmtDate(upcoming.tanggal_mulai)}`;
-      statusClass = 'status-dp'; // Gunakan warna kuning/dp untuk masa depan
+      statusClass = 'status-dp'; // Bisa diganti ke warna lain jika mau
       statusLabel = 'Akan Datang';
     }
 
