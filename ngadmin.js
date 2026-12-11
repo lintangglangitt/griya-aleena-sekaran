@@ -1040,7 +1040,7 @@ function renderRooms() {
     if (ACTIVE_ROOM_FILTER === 'active_only') {
       titleEl.innerHTML = `Status Kamar (Sewa Aktif & Booking) ${dateText}`;
     } else if (ACTIVE_ROOM_FILTER === 'all') {
-      titleEl.innerHTML = `Status Kamar (Semua) ${dateText}`;
+      titleEl.innerHTML = `Status Kamar (Semua Riwayat Sewa) ${dateText}`;
     } else {
       titleEl.innerHTML = `Status Kamar ${dateText}`;
     }
