@@ -385,6 +385,128 @@ function renderRiwayatKamarTabs() {
   });
 }
 
+// ═══════════════════════════════════════════════════════════
+// PERSENTASE OKUPANSI PER KAMAR
+// ═══════════════════════════════════════════════════════════
+
+function getAvailableYears() {
+  const years = new Set();
+  OCCS.forEach(o => {
+    if (!o.tanggal_mulai || !o.tanggal_selesai) return;
+    const y1 = Number(o.tanggal_mulai.slice(0, 4));
+    const y2 = Number(o.tanggal_selesai.slice(0, 4));
+    for (let y = y1; y <= y2; y++) years.add(y);
+  });
+  // Minimal tahun sekarang ada
+  years.add(new Date().getFullYear());
+  return [...years].sort((a, b) => b - a); // terbaru dulu
+}
+
+function fillOccupancyYearFilter() {
+  const sel = document.getElementById('occupancy-year-filter');
+  if (!sel) return;
+  const currentVal = sel.value;
+  const years = getAvailableYears();
+
+  sel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+
+  // default: tahun sekarang atau yang terpilih sebelumnya
+  const currentYear = String(new Date().getFullYear());
+  if (currentVal && years.includes(Number(currentVal))) sel.value = currentVal;
+  else if (years.includes(Number(currentYear))) sel.value = currentYear;
+}
+
+function renderOccupancyPercent() {
+  const grid = document.getElementById('occ-percent-grid');
+  const sel = document.getElementById('occupancy-year-filter');
+  if (!grid || !sel) return;
+
+  const year = Number(sel.value) || new Date().getFullYear();
+  const yearStart = `${year}-01-01`;
+  const yearEnd   = `${year}-12-31`;
+  const totalDaysInYear = (isLeapYear(year)) ? 366 : 365;
+
+  // Untuk setiap kamar, hitung total hari terisi di tahun tsb
+  const data = ROOMS.map(room => {
+    const occs = OCCS.filter(o => String(o.room_id) === String(room.id));
+
+    // Kumpulkan semua interval yang overlap dengan tahun target
+    const intervals = occs
+      .map(o => {
+        const start = o.tanggal_mulai > yearStart ? o.tanggal_mulai : yearStart;
+        const end   = o.tanggal_selesai < yearEnd ? o.tanggal_selesai : yearEnd;
+        if (start > end) return null;
+        return { start, end };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.start.localeCompare(b.start));
+
+    // Gabungkan interval yang saling tumpang tindih
+    const merged = [];
+    for (const iv of intervals) {
+      const last = merged[merged.length - 1];
+      if (last && iv.start <= addDaysISO(last.end, 1)) {
+        // overlap / bersambung
+        if (iv.end > last.end) last.end = iv.end;
+      } else {
+        merged.push({ ...iv });
+      }
+    }
+
+    // Hitung total hari terisi
+    let terisi = 0;
+    merged.forEach(iv => {
+      terisi += daysBetween(iv.start, iv.end) + 1;
+    });
+    // Jangan lebih dari total hari setahun
+    terisi = Math.min(terisi, totalDaysInYear);
+
+    const kosong = totalDaysInYear - terisi;
+    const pct = totalDaysInYear > 0 ? (terisi / totalDaysInYear) * 100 : 0;
+
+    return { room, terisi, kosong, pct, totalDaysInYear };
+  });
+
+  if (!data.length) {
+    grid.innerHTML = `<p style="color:var(--muted);font-size:0.9rem;">Belum ada data kamar.</p>`;
+    return;
+  }
+
+  grid.innerHTML = data.map(d => {
+    const { room, terisi, kosong, pct, totalDaysInYear } = d;
+    const pctDisplay = pct.toFixed(1);
+    return `
+      <div class="occ-pct-card">
+        <div class="occ-pct-header">
+          <div>
+            <div class="occ-pct-name">${escapeHtml(room.nama_kamar)}</div>
+            <div class="occ-pct-tipe">${escapeHtml(room.tipe)}</div>
+          </div>
+          <div class="occ-pct-percent">${pctDisplay}%</div>
+        </div>
+
+        <div class="occ-pct-bar">
+          <span style="width:${Math.min(pct, 100).toFixed(1)}%"></span>
+        </div>
+
+        <div class="occ-pct-stats">
+          <div class="terisi">Terisi <b>${terisi} hari</b></div>
+          <div class="kosong">Kosong <b>${kosong} hari</b></div>
+        </div>
+
+        <div style="font-size:0.7rem;color:var(--muted);text-align:right;">
+          dari ${totalDaysInYear} hari (${year})
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function isLeapYear(y) {
+  return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+}
+
+
 function renderRiwayatKamar() {
   const tbody = document.getElementById('riwayat-kamar-body');
   if (!tbody) return;
@@ -517,6 +639,10 @@ async function init() {
     setupAutoHarga();
     renderRiwayatKamarTabs();
     renderRiwayatKamar();
+
+    fillOccupancyYearFilter();      // ← TAMBAH
+    renderOccupancyPercent();       // ← TAMBAH
+    
   } catch (e) { console.error('[Init] Render error:', e); }
 
   const mulaiInput = document.getElementById('f-mulai');
@@ -2274,6 +2400,8 @@ async function handleSaveRoom(e) {
     renderRooms();
     renderTable();
     fillRoomSelect(EDITING_ID);
+    fillOccupancyYearFilter();  // ← TAMBAH
+    renderOccupancyPercent();   // ← TAMBAH
 
     closeModal(document.getElementById('modal-add-room'));
     
@@ -2458,6 +2586,7 @@ document.getElementById('form-occ').addEventListener('submit', async (e) => {
     renderRooms();
     renderTable();
     renderRiwayatKamar();
+    renderOccupancyPercent(); // ← TAMBAH
   } catch (err) {
     alert('Gagal simpan: ' + err.message);
   } finally {
@@ -2649,6 +2778,7 @@ async function deleteOcc(id) {
     renderRooms();
     renderTable();
     renderRiwayatKamar();
+    renderOccupancyPercent(); // ← TAMBAH
   } catch (err) {
     alert('Gagal hapus: ' + err.message);
   }
@@ -2800,6 +2930,9 @@ async function handleImportFile(file) {
     renderRooms();
     renderTable();
     renderRiwayatKamar();
+    fillOccupancyYearFilter();  // ← TAMBAH (kalau tahun baru muncul)
+    renderOccupancyPercent();   // ← TAMBAH
+    
   } catch (err) {
     alert('Gagal import: ' + err.message);
   }
