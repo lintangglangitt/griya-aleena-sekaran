@@ -804,14 +804,19 @@ function renderMonthlyIncome() {
   );
 
   OCCS.forEach(o => {
-    if (o.status_bayar !== 'lunas') return;
+    // Abaikan jika status belum bayar
+    if (o.status_bayar !== 'lunas' && o.status_bayar !== 'dp') return;
 
     const match = String(o.tanggal_mulai || '').match(/^(\d{4})-(\d{2})-\d{2}$/);
     if (!match) return;
 
     const year = Number(match[1]);
     const monthIndex = Number(match[2]) - 1;
-    const amount = Number(o.harga_total);
+    
+    // Tentukan nominal yang masuk: jika DP pakai nominal_dp, jika lunas pakai harga_total
+    const amount = o.status_bayar === 'dp' 
+      ? Number(o.nominal_dp || 0) 
+      : Number(o.harga_total || 0);
 
     if (
       totals[year] &&
