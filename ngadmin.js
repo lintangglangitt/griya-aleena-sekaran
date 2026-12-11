@@ -418,88 +418,96 @@ function fillOccupancyYearFilter() {
 
 function renderOccupancyPercent() {
   const grid = document.getElementById('occ-percent-grid');
+  const rekapEl = document.getElementById('occ-percent-rekap');
   const sel = document.getElementById('occupancy-year-filter');
-  if (!grid || !sel) return;
+  
+  if (!grid || !sel || !rekapEl) return;
 
   const year = Number(sel.value) || new Date().getFullYear();
   const yearStart = `${year}-01-01`;
   const yearEnd   = `${year}-12-31`;
   const totalDaysInYear = (isLeapYear(year)) ? 366 : 365;
 
-  // Untuk setiap kamar, hitung total hari terisi di tahun tsb
-  const data = ROOMS.map(room => {
-    const occs = OCCS.filter(o => String(o.room_id) === String(room.id));
+  let totalTerisiSemuaKamar = 0;
 
-    // Kumpulkan semua interval yang overlap dengan tahun target
-    const intervals = occs
+  // ─── RENDER CARD PER KAMAR ───
+  grid.innerHTML = ROOMS.map(room => {
+    const intervals = OCCS
+      .filter(o => String(o.room_id) === String(room.id))
       .map(o => {
         const start = o.tanggal_mulai > yearStart ? o.tanggal_mulai : yearStart;
         const end   = o.tanggal_selesai < yearEnd ? o.tanggal_selesai : yearEnd;
-        if (start > end) return null;
-        return { start, end };
+        return start > end ? null : { start, end };
       })
       .filter(Boolean)
       .sort((a, b) => a.start.localeCompare(b.start));
 
-    // Gabungkan interval yang saling tumpang tindih
+    // Merge interval yang tumpang tindih
     const merged = [];
     for (const iv of intervals) {
       const last = merged[merged.length - 1];
       if (last && iv.start <= addDaysISO(last.end, 1)) {
-        // overlap / bersambung
         if (iv.end > last.end) last.end = iv.end;
-      } else {
-        merged.push({ ...iv });
-      }
+      } else merged.push({ ...iv });
     }
 
-    // Hitung total hari terisi
     let terisi = 0;
-    merged.forEach(iv => {
-      terisi += daysBetween(iv.start, iv.end) + 1;
-    });
-    // Jangan lebih dari total hari setahun
+    merged.forEach(iv => terisi += daysBetween(iv.start, iv.end) + 1);
     terisi = Math.min(terisi, totalDaysInYear);
 
+    totalTerisiSemuaKamar += terisi;
+
     const kosong = totalDaysInYear - terisi;
-    const pct = totalDaysInYear > 0 ? (terisi / totalDaysInYear) * 100 : 0;
+    const pct = totalDaysInYear ? (terisi / totalDaysInYear) * 100 : 0;
+    
+    // Tentukan warna border card berdasarkan persentase
+    let pctClass = 'pct-low';
+    if (pct >= 75) pctClass = 'pct-high';
+    else if (pct >= 40) pctClass = 'pct-mid';
 
-    return { room, terisi, kosong, pct, totalDaysInYear };
-  });
-
-  if (!data.length) {
-    grid.innerHTML = `<p style="color:var(--muted);font-size:0.9rem;">Belum ada data kamar.</p>`;
-    return;
-  }
-
-  grid.innerHTML = data.map(d => {
-    const { room, terisi, kosong, pct, totalDaysInYear } = d;
-    const pctDisplay = pct.toFixed(1);
     return `
-      <div class="occ-pct-card">
-        <div class="occ-pct-header">
-          <div>
-            <div class="occ-pct-name">${escapeHtml(room.nama_kamar)}</div>
-            <div class="occ-pct-tipe">${escapeHtml(room.tipe)}</div>
-          </div>
-          <div class="occ-pct-percent">${pctDisplay}%</div>
+      <div class="occ-pct-card ${pctClass}">
+        <div>
+          <div class="occ-pct-name">${escapeHtml(room.nama_kamar)}</div>
+          <div class="occ-pct-tipe">${escapeHtml(room.tipe)}</div>
         </div>
-
+        
+        <div class="occ-pct-percent">${pct.toFixed(1)}%</div>
+        
         <div class="occ-pct-bar">
-          <span style="width:${Math.min(pct, 100).toFixed(1)}%"></span>
+          <span style="width:${Math.min(pct,100).toFixed(1)}%"></span>
         </div>
-
+        
         <div class="occ-pct-stats">
-          <div class="terisi">Terisi <b>${terisi} hari</b></div>
-          <div class="kosong">Kosong <b>${kosong} hari</b></div>
-        </div>
-
-        <div style="font-size:0.7rem;color:var(--muted);text-align:right;">
-          dari ${totalDaysInYear} hari (${year})
+          <span class="terisi">Terisi <b>${terisi} hr</b></span>
+          <span class="kosong">Kosong <b>${kosong} hr</b></span>
         </div>
       </div>
     `;
   }).join('');
+
+  // ─── RENDER KOTAK REKAP SEMUA KAMAR ───
+  if (ROOMS.length > 0) {
+    const totalKapasitasHari = ROOMS.length * totalDaysInYear;
+    const totalKosongSemuaKamar = totalKapasitasHari - totalTerisiSemuaKamar;
+    const pctKeseluruhan = totalKapasitasHari ? (totalTerisiSemuaKamar / totalKapasitasHari) * 100 : 0;
+
+    rekapEl.innerHTML = `
+      <div>
+        <div class="occ-rekap-title">REKAP KESELURUHAN (${year})</div>
+        <div class="occ-rekap-detail" style="font-size:1.8rem;font-weight:800;color:var(--amber);margin:8px 0;">
+          ${pctKeseluruhan.toFixed(1)}%
+        </div>
+        <div class="occ-rekap-detail">
+          Total Terisi: <strong>${totalTerisiSemuaKamar} hari</strong> &nbsp;•&nbsp; 
+          Total Kosong: <strong>${totalKosongSemuaKamar} hari</strong><br>
+          <span style="font-size:0.8rem;opacity:0.7;">(Dari total ${ROOMS.length} kamar × ${totalDaysInYear} hari)</span>
+        </div>
+      </div>
+    `;
+  } else {
+    rekapEl.innerHTML = `<p>Belum ada data kamar.</p>`;
+  }
 }
 
 function isLeapYear(y) {
