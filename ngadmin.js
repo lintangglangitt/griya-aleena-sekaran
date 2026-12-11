@@ -532,19 +532,20 @@ async function init() {
         selesaiInput.value = hitungTanggalSelesai(tglMulai, tipe);
       }
 
-      // 2, 3, 4. Update Tanggal Invoice (-3 hari), Kuitansi, Perjanjian
+      // 2, 3, 4. Update Tanggal Invoice (-5 hari), Kuitansi, Perjanjian
       if (tglMulai) {
         const tglInvoice = shiftDate(tglMulai, -5);
         const invInput = document.getElementById('f-tgl-invoice');
         if (invInput) invInput.value = tglInvoice;
 
         const kuiInput = document.getElementById('f-tgl-kuitansi');
-        if (kuiInput) kuiInput.value = tglMulai;
+        const tglKuitansi = shiftDate(tglMulai, -1);
+        if (kuiInput) kuiInput.value = tglKuitansi;
 
         const pjjInput = document.getElementById('f-tgl-perjanjian');
-        if (pjjInput) pjjInput.value = tglMulai;
+        const tglpjj = shiftDate(tglMulai, -1);
+        if (pjjInput) pjjInput.value = tglpjj;
       }
-
 
       
       fillRoomSelect(EDITING_ID);
@@ -1725,9 +1726,9 @@ async function duplicateOcc(id) {
   // Sesuaikan tanggal Invoice (H-5 dari tanggal mulai baru)
   set('f-tgl-invoice', shiftDate(mulai, -5));
   
-  // Sesuaikan tanggal Kuitansi & Perjanjian (Sama dengan tanggal mulai baru)
-  set('f-tgl-kuitansi', mulai);
-  set('f-tgl-perjanjian', mulai);
+  // Sesuaikan tanggal Kuitansi & Perjanjian (H-1 dari tanggal mulai baru)
+  set('f-tgl-kuitansi', shiftDate(mulai, -1));
+  set('f-tgl-perjanjian', shiftDate(mulai, -1));
   // ─────────────────────────
   
   set('f-status', 'belum');
@@ -2058,12 +2059,12 @@ function openModal(id) {
     const tglSelesai = hitungTanggalSelesai(today, 'bulanan');
     document.getElementById('f-selesai').value = tglSelesai;
 
-    // 4. Set Tanggal Invoice (H-3 dari tanggal mulai)
+    // 4. Set Tanggal Invoice (H-5 dari tanggal mulai)
     document.getElementById('f-tgl-invoice').value = shiftDate(today, -5);
 
-    // 5. Set Tanggal Kuitansi & Perjanjian (Sama dengan tanggal mulai)
-    document.getElementById('f-tgl-kuitansi').value = today;
-    document.getElementById('f-tgl-perjanjian').value = today;
+    // 5. Set Tanggal Kuitansi & Perjanjian (H-1 dari tanggal mulai)
+    document.getElementById('f-tgl-kuitansi').value = shiftDate(today, -1);
+    document.getElementById('f-tgl-perjanjian').value = shiftDate(today, -1);
 
     document.getElementById('f-status').value = 'belum';
     document.getElementById('f-nominal-dp').value = 0;
