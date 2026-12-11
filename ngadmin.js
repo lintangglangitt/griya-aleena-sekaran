@@ -1038,7 +1038,7 @@ function renderRooms() {
   if (titleEl) {
     const dateText = document.getElementById('today-label')?.outerHTML || '';
     if (ACTIVE_ROOM_FILTER === 'active_only') {
-      titleEl.innerHTML = `Status Kamar (Sewa Aktif & Booking) ${dateText}`;
+      titleEl.innerHTML = `Status Kamar (Semua Sewa Aktif & Booking) ${dateText}`;
     } else if (ACTIVE_ROOM_FILTER === 'all') {
       titleEl.innerHTML = `Status Kamar (Semua Riwayat Sewa) ${dateText}`;
     } else {
