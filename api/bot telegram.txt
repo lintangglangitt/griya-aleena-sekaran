@@ -1,0 +1,275 @@
+
+Cara dapat notif telegram di H-5 perpanjangan.
+
+- manfaatkan cronjob utk cek ke worker.js setiap hari jam 9
+- kombinasikan dengan telegram bot API
+
+===============
+
+1. Buat Bot Telegram & Dapatkan Kredensial
+
+Anda perlu dua hal: Bot Token dan Chat ID.
+
+- Buka Telegram, cari @BotFather, lalu ketik /newbot dan ikuti instruksinya. Simpan Token yang diberikan.
+token bot griya aleena:
+9187360705:AAH0XLEQ_SIpS7W7Zzf3Mm5kcr-AfYNM8mU
+
+- Kirim pesan apa saja (misal "Halo") ke bot yang baru Anda buat.
+- Buka browser dan akses: https://api.telegram.org/bot<TOKEN_ANDA>/getUpdates. 
+
+https://api.telegram.org/bot9187360705:AAH0XLEQ_SIpS7W7Zzf3Mm5kcr-AfYNM8mU/getUpdates
+
+- Cari nilai chat_id di dalam respons JSON .
+chat id:
+55962294
+
+
+==========
+
+2. Tambahkan Endpoint Baru di worker.js
+
+Karena cron-job.org akan memanggil Worker Anda via URL (HTTP Request), kita perlu membuat "pintu masuk" (endpoint) baru di Worker untuk notifikasi ini.
+
+Di file worker.js Anda, cari blok if / else if di dalam fungsi fetch utama, lalu tambahkan rute baru (misal: /cron/reminder):
+javascript
+
+// Di dalam fungsi fetch, tambahkan ini di antara rute-rute lain:
+} else if (path === "/cron/reminder" && request.method === "GET") {
+  res = await handleScheduled(env); // Panggil fungsi notifikasi
+}
+
+(Catatan: Pastikan Anda tidak menaruh rute ini di dalam withAuth, karena cron-job.org tidak akan mengirimkan token login).
+
+Lalu, tambahkan fungsi handleScheduled dan sendTelegramMessage di bagian bawah file worker.js Anda (seperti panduan sebelumnya): 
+(Kode panjang dihapus)
+javascript
+
+async function sendTelegramMessage(env, text) {
+  const url = `https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`;
+  await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: env.TELEGRAM_CHAT_ID,
+      text: text,
+      parse_mode: 'HTML'
+    })
+  });
+}
+
+async function handleScheduled(env) {
+  const today = new Date();
+  // Mencari H-3
+  const targetDate = new Date(today);
+  targetDate.setDate(today.getDate() + 3);
+  const targetDateStr = targetDate.toISOString().slice(0, 10);
+
+  const { results } = await env.DB.prepare(
+    `SELECT o.nama_penyewa, o.tanggal_selesai, r.nama_kamar 
+     FROM occupancies o
+     JOIN rooms r ON r.id = o.room_id
+     WHERE o.tanggal_selesai = ?`
+  ).bind(targetDateStr).all();
+
+  if (results.length > 0) {
+    let message = `🔔 <b>Pengingat Perpanjangan (H-3)</b>\n\n`;
+    results.forEach(item => {
+      message += `• Kamar: <b>${item.nama_kamar}</b>\n  Penyewa: ${item.nama_penyewa}\n  Berakhir: ${item.tanggal_selesai}\n\n`;
+    });
+    message += `Segera hubungi penyewa untuk konfirmasi perpanjangan.`;
+    
+    await sendTelegramMessage(env, message);
+  }
+  
+  return new Response(JSON.stringify({ ok: true, found: results.length }), {
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
+3. Simpan Token Telegram di Cloudflare
+
+Sama seperti sebelumnya, simpan TELEGRAM_TOKEN dan TELEGRAM_CHAT_ID di menu Settings > Variables (Environment Variables) di Dashboard Cloudflare Worker Anda. Jangan lupa klik Encrypt untuk merahasiakan tokennya.
+
+4. Atur di cron-job.org
+
+    Login ke akun cron-job.org Anda.
+
+    Klik Create cronjob.
+
+    Title: Notif Telegram H-5.
+
+    URL: https://griya-api.lintangglangitt.workers.dev/cron/reminder (sesuaikan dengan URL Worker Anda).
+
+    Schedule: Pilih "Every day" (Setiap hari) dan atur jamnya (misal jam 09:00 WIB).
+
+    Simpan.
+
+(Sangat disarankan untuk menambahkan parameter rahasia di URL cron-job agar tidak bisa dipicu sembarang orang, misalnya: /cron/reminder?key=rahasia123 lalu cek url.searchParams.get("key") di Worker).
+
+Dengan cara ini, cron-job.org hanya akan "mengetuk pintu" Worker Anda setiap pagi, dan Worker akan mengecek database lalu mengirim pesan ke Telegram. Sangat ringan dan gratis!
+
+=====
+
+
+Untuk membuat bot bisa merespons perintah seperti "cek" langsung dari chat Telegram, Anda perlu membuat Webhook. Webhook adalah sistem di mana Telegram akan "mengetuk" Worker Anda setiap kali ada pesan masuk ke bot.
+
+Berikut adalah langkah-langkah untuk mengubah Worker Anda agar bisa menerima pesan "cek" dan langsung membalas dengan notifikasi:
+1. Update worker.js (Tambahkan Webhook & Rute Baru)
+
+Anda perlu menambahkan rute baru (misal /telegram/webhook) dan fungsi untuk memproses pesan dari Telegram.
+
+A. Tambahkan Rute di dalam fetch:
+Cari bagian if / else if di dalam async fetch(request, env), lalu tambahkan rute ini:
+javascript
+
+} else if (path === "/telegram/webhook" && request.method === "POST") {
+  res = await handleTelegramWebhook(request, env);
+}
+
+B. Tambahkan Fungsi Webhook dan Modifikasi handleCronReminder:
+Letakkan kode ini di bagian bawah file worker.js. Saya juga memodifikasi handleCronReminder agar bisa dipanggil ulang dari Webhook.
+javascript
+
+// Fungsi untuk memproses pesan masuk dari Telegram
+async function handleTelegramWebhook(request, env) {
+  try {
+    const body = await request.json();
+    const message = body.message;
+
+    // Pastikan ada pesan teks
+    if (message && message.text) {
+      const chatId = message.chat.id;
+      const text = message.text.toLowerCase().trim();
+
+      // Jika user mengetik "/cek" atau "cek"
+      if (text === '/cek' || text === 'cek') {
+        // Kirim pesan loading (opsional)
+        await sendTelegramMessage(env, chatId, "⏳ Sedang mengecek data H-5...");
+
+        // Panggil fungsi pengecekan (tanpa harus lewat cronjob)
+        await handleCronReminder(env, chatId);
+      } else {
+        // Balasan default jika user mengetik selain "cek"
+        await sendTelegramMessage(env, chatId, "Ketik <b>cek</b> untuk melihat daftar perpanjangan H-5.");
+      }
+    }
+    return json({ ok: true });
+  } catch (err) {
+    console.error("Webhook Error:", err);
+    return json({ error: err.message }, 500);
+  }
+}
+
+// Fungsi Helper untuk mengirim pesan
+async function sendTelegramMessage(env, chatId, text) {
+  const url = `https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`;
+  await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: chatId,
+      text: text,
+      parse_mode: 'HTML'
+    })
+  });
+}
+
+// Fungsi Cron Reminder (dimodifikasi agar bisa menerima chatId dari webhook)
+async function handleCronReminder(env, targetChatId = null) {
+  try {
+    const today = new Date();
+    const todayStr = today.toISOString().slice(0, 10);
+
+    const { results } = await env.DB.prepare(
+      `SELECT o.nama_penyewa, o.tanggal_selesai, r.nama_kamar,
+              CAST(julianday(o.tanggal_selesai) - julianday(?) AS INTEGER) as sisa_hari
+       FROM occupancies o
+       JOIN rooms r ON r.id = o.room_id
+       WHERE o.tanggal_selesai >= ? 
+         AND o.tanggal_selesai <= date(?, '+5 days')
+       ORDER BY o.tanggal_selesai ASC`
+    ).bind(todayStr, todayStr, todayStr).all();
+
+    let message = '';
+    
+    if (results.length > 0) {
+      message = `🔔 <b>Pengingat Perpanjangan Kos (H-5 s/d H-0)</b>\n\n`;
+      results.forEach(item => {
+        let sisaLabel = item.sisa_hari === 0 ? 'Hari ini' : `${item.sisa_hari} hari lagi`;
+        message += `• Kamar: <b>${item.nama_kamar}</b>\n  Penyewa: ${item.nama_penyewa}\n  Berakhir: ${item.tanggal_selesai} (${sisaLabel})\n\n`;
+      });
+      message += `Segera hubungi penyewa untuk konfirmasi perpanjangan.`;
+    } else {
+      message = `✅ Tidak ada penyewa yang masa sewanya berakhir dalam 5 hari ke depan.`;
+    }
+
+    // Jika dipanggil dari Webhook (targetChatId diisi), balas ke user tersebut
+    if (targetChatId) {
+      await sendTelegramMessage(env, targetChatId, message);
+      return json({ ok: true, found: results.length });
+    }
+    
+    // Jika dipanggil dari Cronjob, kirim ke daftar ID yang terdaftar
+    const chatIds = [env.TELEGRAM_CHAT_ID, env.TELEGRAM_CHAT_ID_2].filter(Boolean);
+    for (const id of chatIds) {
+      await sendTelegramMessage(env, id, message);
+    }
+
+    return json({ ok: true, found: results.length, data: results });
+  } catch (err) {
+    console.error("Cron Reminder Error:", err);
+    return json({ error: err.message }, 500);
+  }
+}
+
+
+2. Daftarkan Webhook ke Telegram (Hanya 1 Kali)
+
+Agar Telegram tahu harus mengirim pesan ke Worker Anda, jalankan perintah ini di browser atau terminal (ganti <TOKEN> dengan token bot Anda):
+bash
+
+curl -F "url=https://griya-api.lintangglangitt.workers.dev/telegram/webhook" https://api.telegram.org/bot<TOKEN>/setWebhook
+
+curl -F "url=https://griya-api.lintangglangitt.workers.dev/telegram/webhook" https://api.telegram.org/bot9187360705:AAH0XLEQ_SIpS7W7Zzf3Mm5kcr-AfYNM8mU/setWebhook
+
+
+(Jika berhasil, akan muncul respons {"ok":true,"result":true,"description":"Webhook was set"}).
+
+3. Uji Coba
+
+    Deploy ulang Worker Anda (npx wrangler deploy).
+
+    Buka Telegram, ketik cek atau /cek ke bot Anda.
+
+    Bot akan langsung merespons dengan pesan "⏳ Sedang mengecek data..." lalu mengirimkan daftar penyewa yang masa sewanya tinggal 5 hari lagi.
+
+Dengan cara ini, Anda tidak perlu lagi membuka cron-job.org atau browser untuk mengecek data secara manual. Cukup ketik "cek" di Telegram, dan datanya akan langsung muncul!
+
+
+=================
+
+
+A. Hapus Webhook Lama:
+bash
+
+curl -F "url=" https://api.telegram.org/bot<TOKEN>/setWebhook
+
+(Jika berhasil, balasannya: {"ok":true,"result":true,"description":"Webhook was deleted"})
+
+B. Daftarkan Webhook Baru (Pastikan URL Worker persis sama):
+bash
+
+curl -F "url=https://griya-api.lintangglangitt.workers.dev/telegram/webhook" https://api.telegram.org/bot<TOKEN>/setWebhook
+
+
+
+=====
+Mengambil Chat ID (Khusus untuk IFTTT)
+
+delete webhook temporarily:
+https://api.telegram.org/bot9187360705:AAH0XLEQ_SIpS7W7Zzf3Mm5kcr-AfYNM8mU/deleteWebhook
+
+cek id
+https://api.telegram.org/bot9187360705:AAH0XLEQ_SIpS7W7Zzf3Mm5kcr-AfYNM8mU/getUpdates
+
+
