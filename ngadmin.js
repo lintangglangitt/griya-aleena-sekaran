@@ -277,13 +277,17 @@ function buildRiwayatKamar(roomId) {
       });
     }
 
-    const rawHarga = o.harga_total;
-    const harga = rawHarga === null || rawHarga === undefined || rawHarga === ''
-      ? NaN
-      : Number(rawHarga);
-
-    if (Number.isFinite(harga)) {
-      akumulasi += harga;
+    // Tentukan nominal yang masuk: jika DP pakai nominal_dp, jika lunas pakai harga_total
+    let nominalMasuk = 0;
+    if (o.status_bayar === 'dp') {
+      nominalMasuk = Number(o.nominal_dp) || 0;
+    } else if (o.status_bayar === 'lunas') {
+      nominalMasuk = Number(o.harga_total) || 0;
+    }
+    
+    // Jika ada nominal, masukkan ke akumulasi
+    if (Number.isFinite(nominalMasuk)) {
+      akumulasi += nominalMasuk;
     }
 
     rows.push({
@@ -291,7 +295,7 @@ function buildRiwayatKamar(roomId) {
       selesai,
       status: 'disewa',
       penyewa: o.nama_penyewa || '-',
-      total: Number.isFinite(harga) ? harga : null,
+      total: Number.isFinite(nominalMasuk) ? nominalMasuk : null,
       ket: `Akumulasi sewa: ${rupiahFull(akumulasi)}`
     });
 
@@ -312,6 +316,7 @@ function buildRiwayatKamar(roomId) {
   return rows;
 }
 
+
 function renderRiwayatKamarTabs() {
   const wrap = document.getElementById('riwayat-kamar-tabs');
   if (!wrap) return;
@@ -330,13 +335,17 @@ function renderRiwayatKamarTabs() {
   }
 
   const roomCards = rooms.map(room => {
+    // Hitung total pemasukan berdasarkan status (DP vs Lunas)
     const totalSewa = OCCS
       .filter(o => String(o.room_id) === String(room.id))
       .reduce((sum, o) => {
-        const value = o.harga_total;
-        if (value === null || value === undefined || value === '') return sum;
-        const amount = Number(value);
-        return Number.isFinite(amount) ? sum + amount : sum;
+        let nominalMasuk = 0;
+        if (o.status_bayar === 'dp') {
+          nominalMasuk = Number(o.nominal_dp) || 0;
+        } else if (o.status_bayar === 'lunas') {
+          nominalMasuk = Number(o.harga_total) || 0;
+        }
+        return sum + nominalMasuk;
       }, 0);
 
     const active = String(room.id) === String(ACTIVE_RK_ROOM);
