@@ -14,6 +14,10 @@ Anda perlu dua hal: Bot Token dan Chat ID.
 token bot griya aleena:
 9187360705:AAH0XLEQ_SIpS7W7Zzf3Mm5kcr-AfYNM8mU
 
+https://api.telegram.org/bot9187360705:AAH0XLEQ_SIpS7W7Zzf3Mm5kcr-AfYNM8mU/getWebhookInfo
+
+https://api.telegram.org/bot9187360705:AAH0XLEQ_SIpS7W7Zzf3Mm5kcr-AfYNM8mU/setWebhook?url=https://griya-api.lintangglangitt.workers.dev/telegram/webhook
+
 - Kirim pesan apa saja (misal "Halo") ke bot yang baru Anda buat.
 - Buka browser dan akses: https://api.telegram.org/bot<TOKEN_ANDA>/getUpdates. 
 

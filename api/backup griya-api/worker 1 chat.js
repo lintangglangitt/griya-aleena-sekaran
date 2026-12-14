@@ -154,41 +154,63 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
     const today = new Date();
     const todayStr = today.toISOString().slice(0, 10);
 
+    // Ambil kontrak yang akan berakhir dalam 5 hari ke depan (H-5 s/d H-1)
+    // Sertakan is_perpanjang & status_bayar milik baris yang akan berakhir
     const { results } = await env.DB.prepare(
-      `SELECT o.nama_penyewa, o.tanggal_selesai, r.nama_kamar, o.is_perpanjang,
+      `SELECT o.id, o.room_id, o.nama_penyewa, o.tanggal_mulai, o.tanggal_selesai,
+              r.nama_kamar, o.is_perpanjang, o.status_bayar,
               CAST(julianday(o.tanggal_selesai) - julianday(?) AS INTEGER) as sisa_hari
        FROM occupancies o
        JOIN rooms r ON r.id = o.room_id
-       WHERE o.tanggal_selesai >= ? 
+       WHERE o.tanggal_selesai >= ?
          AND o.tanggal_selesai <= date(?, '+4 days')
        ORDER BY o.tanggal_selesai ASC`
     ).bind(todayStr, todayStr, todayStr).all();
 
     let message = '';
-    
+
     if (results.length > 0) {
       message = `_Auto-generated message_ \n \n 🔔 <b>Pengingat Perpanjangan Kos (H-5 s/d H-1)</b>\n\n`;
-      
-      let semuaSudahPerpanjang = true; 
 
-      results.forEach(item => {
+      let semuaSudahPerpanjang = true;
+
+      for (const item of results) {
         let sisaLabel = '';
-        const tampilanSisa = item.sisa_hari + 1; 
-        
-        if (tampilanSisa === 1) sisaLabel = 'Hari ini (H-1)';
+        const tampilanSisa = item.sisa_hari + 1;
+
+        if (tampilanSisa === 1) sisaLabel = 'Hari ini';
         else sisaLabel = `${tampilanSisa} hari lagi`;
 
         message += `• Kamar: <b>${item.nama_kamar}</b>\n  Penyewa: ${item.nama_penyewa}\n  Berakhir: ${item.tanggal_selesai} (${sisaLabel})\n`;
-        
-        // ─── CEK BERDASARKAN CHECKBOX is_perpanjang ───
+
+        // Cek kontrak perpanjangan periode berikutnya:
+        // kamar sama, tanggal_mulai = tanggal_selesai lama + 1 hari
+        const nextStart = new Date(item.tanggal_selesai);
+        nextStart.setDate(nextStart.getDate() + 1);
+        const nextStartStr = nextStart.toISOString().slice(0, 10);
+
+        const nextContract = await env.DB.prepare(
+          `SELECT id, status_bayar, nominal_dp, nama_penyewa FROM occupancies
+           WHERE room_id = ?
+             AND tanggal_mulai = ?`
+        ).bind(item.room_id, nextStartStr).first();
+
+        // ─── LOGIKA PENAMPILAN STATUS ───
+        // 1. Konfirmasi perpanjangan: dari centang is_perpanjang di baris ini
         if (item.is_perpanjang === 1) {
           message += `  ✅ <i>Sudah konfirm melakukan perpanjangan.</i>\n`;
+
+          // 2. Pembayaran: dari kontrak perpanjangan periode berikutnya (jika ada & lunas)
+          if (nextContract && nextContract.status_bayar === 'lunas') {
+            message += `  ✅ <i>Sudah melakukan pembayaran.</i>\n`;
+          }
         } else {
-          semuaSudahPerpanjang = false; 
+          message += `  ⏹️ <i>Belum konfirm melakukan perpanjangan.</i>\n`;
+          semuaSudahPerpanjang = false;
         }
         message += `\n`;
-      });
-      
+      }
+
       if (!semuaSudahPerpanjang) {
         message += `Segera hubungi penyewa untuk konfirmasi perpanjangan.`;
       }
@@ -196,14 +218,14 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
 
     // ─── LOGIKA PENGIRIMAN NOTIFIKASI ───
     if (specificChatId) {
-      const replyMessage = results.length > 0 
-        ? message 
+      const replyMessage = results.length > 0
+        ? message
         : `✅ Tidak ada penyewa yang masa sewanya berakhir dalam 5 hari ke depan.`;
-        
+
       await sendTelegramMessage(env, specificChatId, replyMessage);
       return json({ ok: true, found: results.length });
     }
-    
+
     if (results.length > 0) {
       const chatIds = [env.TELEGRAM_CHAT_ID, env.TELEGRAM_CHAT_ID_2].filter(Boolean);
       for (const id of chatIds) {
@@ -213,13 +235,12 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
     }
 
     return json({ ok: true, sent: false, found: 0 });
-    
+
   } catch (err) {
     console.error("Cron Reminder Error:", err);
     return json({ error: err.message }, 500);
   }
 }
-
 
 async function handleCronReminder(env) {
   return await prosesCekPerpanjangan(env, null);
