@@ -206,15 +206,15 @@ async function prosesCekPerpanjangan(env, specificChatId = null) {
       msg += ` Berakhir: ${item.tanggal_selesai} (${sisaLabel})\n\n`;
 
       if (item.is_perpanjang === 1) {
-        msg += ` ✅ <i>Sudah konfirm melakukan perpanjangan.</i>\n`;
+        msg += ` ✅ <i>_Sudah konfirm melakukan perpanjangan._</i>\n`;
 
         if (nextContract && nextContract.status_bayar === 'lunas') {
-          msg += ` ✅ <i>Sudah melakukan pembayaran.</i>\n\n`;
+          msg += ` ✅ <i>_Sudah melakukan pembayaran._</i>\n\n`;
         } else {
-          msg += ` ⏹️ <i>Belum melakukan pembayaran.</i>\n\n`;
+          msg += ` ⏹️ <i>_Belum melakukan pembayaran._</i>\n\n`;
         }
       } else {
-        msg += ` ⏹️ <i>Belum konfirm melakukan perpanjangan.</i>\n`;
+        msg += ` ⏹️ <i>_Belum konfirm melakukan perpanjangan._</i>\n`;
         msg += ` Segera hubungi penyewa untuk konfirmasi perpanjangan.\n\n`;
         semuaSudahPerpanjang = false;
       }
