@@ -1049,7 +1049,7 @@ function renderRooms() {
     if (ACTIVE_ROOM_FILTER === 'active_only') {
       titleEl.innerHTML = `Status Kamar (Semua Sewa Aktif & Booking) ${dateText}`;
     } else if (ACTIVE_ROOM_FILTER === 'all') {
-      titleEl.innerHTML = `Status Kamar (Semua) ${dateText}`;
+      titleEl.innerHTML = `Status Kamar (Semua Riwayat Sewa) ${dateText}`;
     } else {
       // Jika memilih kamar spesifik, cari nama kamarnya
       const selectedRoom = ROOMS.find(r => String(r.id) === String(ACTIVE_ROOM_FILTER));
