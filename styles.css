@@ -1065,7 +1065,7 @@ footer span { color: var(--amber-lt); }
 }
 
 /* ── KETERSEDIAAN KAMAR (PUBLIC) ── */
-#ketersediaan { background: var(--white); }
+#ketersediaan { background: var(--gray); }
 
 .room-status-grid {
   display: grid;
