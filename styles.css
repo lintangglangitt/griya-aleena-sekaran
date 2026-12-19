@@ -1071,19 +1071,43 @@ footer span { color: var(--amber-lt); }
 
 .room-status-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr); /* 4 kolom -> 4 kamar atas, 3 kamar bawah */
+  grid-template-columns: repeat(8, 1fr); /* 8 kolom */
   gap: 20px;
   margin-top: 32px;
 }
 
 .room-status-grid .room-card {
+  grid-column: span 2; /* Setiap kartu memakan 2 kolom -> total 4 kartu per baris */
   background: var(--white);
   border: 2px solid var(--border);
   border-radius: 16px;
   padding: 24px 20px;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   transition: transform 0.2s, box-shadow 0.2s;
 }
+
+/* Agar 3 kartu di baris kedua otomatis di tengah */
+.room-status-grid .room-card:nth-child(4n + 1):nth-last-child(3),
+.room-status-grid .room-card:nth-child(4n + 1):nth-last-child(3) ~ .room-card {
+  grid-column: span 2;
+}
+
+/* Trik khusus untuk 3 kartu terakhir di baris bawah agar center */
+.room-status-grid .room-card:nth-child(5) {
+  grid-column: 2 / span 2; /* Mulai dari kolom ke-2 */
+}
+.room-status-grid .room-card:nth-child(6) {
+  grid-column: 4 / span 2;
+}
+.room-status-grid .room-card:nth-child(7) {
+  grid-column: 6 / span 2;
+}
+
+/* ... (sisanya sama seperti sebelumnya: hover, terisi, kosong, h4, badge-status, room-period) ... */
 
 .room-status-grid .room-card:hover {
   transform: translateY(-3px);
@@ -1143,6 +1167,7 @@ footer span { color: var(--amber-lt); }
   }
   
   .room-status-grid .room-card {
+    grid-column: span 1 !important;
     padding: 16px 12px;
   }
   
