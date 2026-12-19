@@ -93,6 +93,7 @@ function renderAll(c) {
   renderFloatingWA(c);
   renderFooter(c);
   renderHeroCTA(c);
+  renderPublicRooms(); // <-- TAMBAHKAN INI
   
   if (c.countdown?.target) initCountdown(c.countdown.target);
   initCounter();
@@ -619,6 +620,32 @@ async function initCounter() {
     console.error('❌ Counter error:', error);
     el.textContent = '543';
     div.style.display = 'block';
+  }
+}
+
+// ─── 16. PUBLIC ROOM STATUS ────────────────────────────────────
+async function renderPublicRooms() {
+  const grid = document.getElementById('public-room-grid');
+  if (!grid) return;
+
+  try {
+    const res = await fetch(`${API}/public/rooms-status`);
+    const data = await res.json();
+
+    if (!data.ok || !data.rooms.length) {
+      grid.innerHTML = '<p style="color: var(--muted);">Data kamar belum tersedia.</p>';
+      return;
+    }
+
+    grid.innerHTML = data.rooms.map(room => `
+      <div class="room-card ${room.status}">
+        <h4>${room.nama_kamar}</h4>
+        <span class="badge-status">${room.status === 'terisi' ? 'TERISI' : 'KOSONG'}</span>
+      </div>
+    `).join('');
+  } catch (err) {
+    console.error('Gagal memuat status kamar:', err);
+    grid.innerHTML = '<p style="color: var(--muted);">Gagal memuat status kamar.</p>';
   }
 }
 
