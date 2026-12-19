@@ -637,12 +637,19 @@ async function renderPublicRooms() {
       return;
     }
 
-    grid.innerHTML = data.rooms.map(room => `
-      <div class="room-card ${room.status}">
-        <h4>${room.nama_kamar}</h4>
-        <span class="badge-status">${room.status === 'terisi' ? 'TERISI' : 'KOSONG'}</span>
-      </div>
-    `).join('');
+    grid.innerHTML = data.rooms.map(room => {
+      const periode = room.tanggal_mulai && room.tanggal_selesai
+        ? `<div class="room-period">${formatTanggalIndonesia(room.tanggal_mulai)} — ${formatTanggalIndonesia(room.tanggal_selesai)}</div>`
+        : '';
+
+      return `
+        <div class="room-card ${room.status}">
+          <h4>${room.nama_kamar}</h4>
+          <span class="badge-status">${room.status === 'terisi' ? 'TERISI' : 'KOSONG'}</span>
+          ${periode}
+        </div>
+      `;
+    }).join('');
   } catch (err) {
     console.error('Gagal memuat status kamar:', err);
     grid.innerHTML = '<p style="color: var(--muted);">Gagal memuat status kamar.</p>';
