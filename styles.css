@@ -1065,27 +1065,29 @@ footer span { color: var(--amber-lt); }
 }
 
 /* ── KETERSEDIAAN KAMAR (PUBLIC) ── */
-#ketersediaan { background: var(--gray); }
+#ketersediaan { 
+  background: var(--gray); 
+}
 
 .room-status-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, 1fr); /* 4 kolom -> 4 kamar atas, 3 kamar bawah */
+  gap: 20px;
   margin-top: 32px;
 }
 
 .room-status-grid .room-card {
-  background: var(--gray);
+  background: var(--white);
   border: 2px solid var(--border);
-  border-radius: 12px;
-  padding: 18px 14px;
+  border-radius: 16px;
+  padding: 24px 20px;
   text-align: center;
   transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .room-status-grid .room-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
 }
 
 .room-status-grid .room-card.terisi {
@@ -1100,19 +1102,20 @@ footer span { color: var(--amber-lt); }
 
 .room-status-grid .room-card h4 {
   font-family: 'Sora', sans-serif;
-  font-size: 0.9rem;
-  margin-bottom: 10px;
+  font-size: 1.1rem;
+  margin-bottom: 12px;
   color: var(--text);
 }
 
 .room-status-grid .room-card .badge-status {
   display: inline-block;
-  padding: 4px 14px;
+  padding: 5px 16px;
   border-radius: 50px;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  margin-bottom: 10px;
 }
 
 .room-status-grid .room-card.terisi .badge-status {
@@ -1123,4 +1126,27 @@ footer span { color: var(--amber-lt); }
 .room-status-grid .room-card.kosong .badge-status {
   background: var(--amber);
   color: var(--navy);
+}
+
+.room-status-grid .room-card .room-period {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.4;
+  margin-top: 6px;
+}
+
+/* Responsive: di layar kecil jadi 2 kolom */
+@media (max-width: 768px) {
+  .room-status-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  
+  .room-status-grid .room-card {
+    padding: 16px 12px;
+  }
+  
+  .room-status-grid .room-card h4 {
+    font-size: 0.9rem;
+  }
 }
