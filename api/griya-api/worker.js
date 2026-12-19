@@ -87,6 +87,8 @@ var worker_default = {
         res = await handleCronReminder(env);
       } else if (path === "/telegram/webhook" && request.method === "POST") {
         res = await handleTelegramWebhook(request, env);
+      } else if (path === "/public/rooms-status" && request.method === "GET") {
+        res = await handlePublicRoomStatus(env);
       } else {
         res = json({ error: "Not found" }, 404);
       }
@@ -250,6 +252,39 @@ async function handleCronReminder(env) {
   return await prosesCekPerpanjangan(env, null);
 }
 __name(handleCronReminder, "handleCronReminder");
+
+// ═══════════════════════════════════════════════════════════
+// TAMPILKAN ROOM PUBLIC
+// ═══════════════════════════════════════════════════════════
+
+async function handlePublicRoomStatus(env) {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    
+    const { results } = await env.DB.prepare(
+      `SELECT 
+         r.id, r.nama_kamar,
+         o.tanggal_mulai, o.tanggal_selesai
+       FROM rooms r
+       LEFT JOIN occupancies o ON o.room_id = r.id 
+         AND o.tanggal_mulai <= ? 
+         AND o.tanggal_selesai >= ?
+       ORDER BY r.urutan, r.id`
+    ).bind(today, today).all();
+
+    const rooms = results.map(r => ({
+      id: r.id,
+      nama_kamar: r.nama_kamar,
+      status: r.tanggal_mulai ? 'terisi' : 'kosong',
+      tanggal_mulai: r.tanggal_mulai || null,
+      tanggal_selesai: r.tanggal_selesai || null
+    }));
+
+    return json({ ok: true, rooms });
+  } catch (err) {
+    return json({ error: err.message }, 500);
+  }
+}
 
 // ═══════════════════════════════════════════════════════════
 // CATAT AKTIVITAS USER
